@@ -173,7 +173,7 @@
     toast(msg, 'error'); return false;
   }
   /* rec = registo existente (edição): valores antigos que não mudaram continuam aceites */
-  function validarForm(idD, idT, idB, rec) {
+  function validarCad(idD, idT, idB, rec) {
     load();
     var eD = $(idD), eT = $(idT), eB = $(idB);
     if (!mot.length && !via.length) { return true; }       // cadastro ainda não chegou a este dispositivo: não bloqueia
@@ -210,13 +210,7 @@
     }
     return true;
   }
-  function sugerirViatura(nome) {
-    load();
-    var m = motByName(nome), eT = $('inTruck'), eB = $('inBrand');
-    if (!m || !eT || eT.value) return;
-    var v = viaOf(m);
-    if (v) { eT.value = v.matricula; if (eB && v.marca) { ensureOption(eB, N(v.marca)); eB.value = N(v.marca); } }
-  }
+  function sugerirViatura() { var d = $('inDriver'); if (d) applyDriverTruck(d); }
   function onTruckChange(e) {
     var t = e.target, v = viaByPlate(t.value);
     if (t.value) t.value = normPlate(t.value);
@@ -429,15 +423,143 @@
     toast('Migração concluída.');
   }
 
+  /* ---------- validação ao vivo · motorista→viatura · aviso de duplicado ---------- */
+  var PAIRS = { 'inDriver': { t: 'inTruck', b: 'inBrand', date: 'inDate', dep: 'inDep' }, 'm-driver': { t: 'm-truck', b: 'm-brand', date: 'm-date', dep: 'm-dep' } };
+  var TRUCK_OF = { 'inTruck': 'inDriver', 'm-truck': 'm-driver' };
+  var DUPKEY = { 'inDate': 'inDriver', 'inDep': 'inDriver', 'm-date': 'm-driver', 'm-dep': 'm-driver' };
+  var tmr = {};
+  function curRec(driverId) { if (driverId !== 'm-driver') return null; try { return db[modalIdx] || null; } catch (e) { return null; } }
+  function hint(el, html, color) {
+    if (!el || !el.parentNode) return;
+    var h = el.parentNode.querySelector('.cadHint[data-for="' + el.id + '"]');
+    if (!html) { if (h) h.parentNode.removeChild(h); return; }
+    if (!h) { h = document.createElement('div'); h.className = 'cadHint'; h.setAttribute('data-for', el.id); h.style.cssText = 'font-size:11px;margin-top:4px;line-height:1.4'; el.parentNode.appendChild(h); }
+    h.style.color = color; h.innerHTML = html;
+  }
+  function clearHints(scope) { var l = document.querySelectorAll((scope || 'body') + ' .cadHint'); for (var i = 0; i < l.length; i++) l[i].parentNode.removeChild(l[i]); }
+  var GREEN = '#4ade80', AMBER = '#f59e0b', RED = '#f87171';
+  function fixLink(inputId, val) { return '<a href="#" data-cad-fix="' + inputId + '" data-val="' + esc(val) + '" style="color:inherit;text-decoration:underline;font-weight:600">' + esc(val) + '</a>'; }
+
+  function checkDriver(el, final) {
+    var rec = curRec(el.id), d = N(el.value);
+    if (!d || !mot.length) return hint(el, '');
+    var m = motByName(d);
+    if (m) {
+      if (!ativo(m) && !(rec && N(rec.driver) === d)) return hint(el, '✗ Motorista INATIVO — ativa-o em Dados › Cadastro', RED);
+      return hint(el, '✓ Motorista no cadastro', GREEN);
+    }
+    if (rec && N(rec.driver) === d) return hint(el, '');
+    var sd = strip(d);
+    if (!final && mot.some(function (x) { return ativo(x) && strip(x.nome).indexOf(sd) >= 0; })) return hint(el, '');   // ainda a escrever
+    var sg = similarMot(d);
+    if (sg.length) return hint(el, '⚠ Não existe. Querias dizer ' + fixLink(el.id, N(sg[0].nome)) + (ativo(sg[0]) ? '' : ' (INATIVO)') + '?', AMBER);
+    hint(el, '⚠ Não existe no cadastro — ao gravar será pedido para o criar', AMBER);
+  }
+  function checkTruck(el, final) {
+    var rec = curRec(TRUCK_OF[el.id]), raw = String(el.value || '').trim();
+    if (!raw || !via.length) return hint(el, '');
+    var p = normPlate(raw), v = viaByPlate(p);
+    if (v) {
+      if (!ativo(v) && !(rec && rec.truck === v.matricula)) return hint(el, '✗ Viatura INATIVA (avariada/parada)', RED);
+      var m = motById(v.motoristaId);
+      return hint(el, '✓ ' + esc(v.marca || '') + (m ? ' · ' + esc(m.nome) : ''), GREEN);
+    }
+    if (rec && rec.truck === p) return hint(el, '');
+    if (!PLATE_RE.test(p)) return final ? hint(el, '⚠ Formato inválido (LD-00-00-AA ou LDA-00-00-AA)', AMBER) : hint(el, '');
+    var sg = similarVia(p);
+    if (sg.length) return hint(el, '⚠ Não existe. Querias dizer ' + fixLink(el.id, sg[0].matricula) + (ativo(sg[0]) ? '' : ' (INATIVA)') + '?', AMBER);
+    hint(el, '⚠ Matrícula não existe no cadastro — ao gravar será pedido para a criar', AMBER);
+  }
+  function fmtD(d) { var a = String(d || '').split('-'); return a.length === 3 ? a[2] + '/' + a[1] + '/' + a[0] : d; }
+  function findDup(d, date, dep, rec) {
+    if (!d || !date || !dep) return null;
+    var a = getDb();
+    for (var i = 0; i < a.length; i++) {
+      var r = a[i];
+      if (r === rec || (rec && rec.id && r.id === rec.id)) continue;
+      if (N(r.driver) === d && r.date === date && r.dep === dep) return r;
+    }
+    return null;
+  }
+  function dupText(r) { return N(r.driver) + ' já tem um lançamento em ' + fmtD(r.date) + ' às ' + r.dep + ' (' + (r.truck || 'sem viatura') + (r.route ? ' · ' + r.route : '') + ')'; }
+  function checkDup(driverId) {
+    var P = PAIRS[driverId], eD = $(driverId), eDep = P && $(P.dep), eDate = P && $(P.date);
+    if (!eD || !eDep || !eDate) return;
+    var r = findDup(N(eD.value), eDate.value, eDep.value, curRec(driverId));
+    hint(eDep, r ? '⚠ Possível duplicado: ' + esc(dupText(r)) : '', AMBER);
+  }
+  function confirmarDup(idD, rec) {
+    var P = PAIRS[idD], eD = $(idD); if (!P || !eD) return true;
+    var eDate = $(P.date), eDep = $(P.dep); if (!eDate || !eDep) return true;
+    var r = findDup(N(eD.value), eDate.value, eDep.value, rec || null);
+    if (!r) return true;
+    if (confirm('Possível lançamento duplicado:\n\n' + dupText(r) + '\n\nGravar mesmo assim?')) return true;
+    eDep.focus(); return false;
+  }
+  function validarForm(idD, idT, idB, rec) { return validarCad(idD, idT, idB, rec) && confirmarDup(idD, rec); }
+
+  /* o motorista manda na viatura: ao mudar de motorista, troca a viatura (e a marca) que o sistema tinha posto;
+     uma matrícula escrita à mão pelo utilizador nunca é apagada */
+  function applyDriverTruck(dEl) {
+    var P = PAIRS[dEl.id]; if (!P) return;
+    var eT = $(P.t), eB = $(P.b); if (!eT) return;
+    load();
+    var auto = eT.getAttribute('data-cad-auto') || '';
+    if (eT.value && eT.value !== auto) return;                       // matrícula manual: não mexe
+    var m = motByName(dEl.value), v = m ? viaOf(m) : null;
+    if (v) {
+      if (eT.value !== v.matricula) {
+        eT.value = v.matricula; eT.setAttribute('data-cad-auto', v.matricula);
+        if (eB && v.marca) { ensureOption(eB, N(v.marca)); eB.value = N(v.marca); }
+      }
+    } else if (auto && eT.value === auto && (m || !N(dEl.value))) {  // novo motorista sem viatura (ou campo vazio): limpa a do anterior
+      var old = viaByPlate(auto);
+      eT.value = ''; eT.removeAttribute('data-cad-auto');
+      if (eB && old && N(old.marca) === eB.value) eB.value = '';
+    }
+    checkTruck(eT, false);
+  }
+
+  function liveEval(el, final) {
+    load();
+    if (PAIRS[el.id]) { checkDriver(el, final); applyDriverTruck(el); checkDup(el.id); }
+    else if (TRUCK_OF[el.id]) checkTruck(el, final);
+    else if (DUPKEY[el.id]) checkDup(DUPKEY[el.id]);
+  }
+  function watched(id) { return id && (PAIRS[id] || TRUCK_OF[id] || DUPKEY[id]); }
+  function initLive() {
+    document.addEventListener('input', function (e) {
+      var el = e.target; if (!watched(el.id)) return;
+      clearTimeout(tmr[el.id]); tmr[el.id] = setTimeout(function () { liveEval(el, false); }, 150);
+    });
+    document.addEventListener('focusout', function (e) { var el = e.target; if (!watched(el.id)) return; clearTimeout(tmr[el.id]); liveEval(el, true); });
+    document.addEventListener('change', function (e) { var el = e.target; if (watched(el.id)) liveEval(el, true); });
+    document.addEventListener('mousedown', function (e) {           // "Querias dizer X?" — um toque corrige
+      var a = e.target.closest ? e.target.closest('[data-cad-fix]') : null; if (!a) return;
+      e.preventDefault();
+      var el = $(a.getAttribute('data-cad-fix')); if (!el) return;
+      el.value = a.getAttribute('data-val'); liveEval(el, true);
+    });
+    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-cad-fix]')) e.preventDefault(); });
+    document.addEventListener('reset', function (e) {
+      if (e.target.id !== 'mainForm') return;
+      setTimeout(function () { clearHints('#mainForm'); var t = $('inTruck'); if (t) t.removeAttribute('data-cad-auto'); }, 0);
+    });
+    if (typeof window.openModal === 'function') {
+      var om = window.openModal;
+      window.openModal = function () { var r = om.apply(this, arguments); clearHints('#editModal'); var t = $('m-truck'); if (t) t.removeAttribute('data-cad-auto'); checkDup('m-driver'); return r; };
+    }
+  }
+
   /* ---------- arranque ---------- */
   function init() {
-    buildPanel(); refresh();
+    buildPanel(); refresh(); initLive();
     var t = $('inTruck'); if (t) t.addEventListener('change', onTruckChange);
     var mt = $('m-truck'); if (mt) mt.addEventListener('change', onTruckChange);
     /* ao escolher um motorista, sugere a viatura dele */
     if (typeof window.selectDriver === 'function') {
       var sd = window.selectDriver;
-      window.selectDriver = function (v) { sd(v); sugerirViatura(v); };
+      window.selectDriver = function (v) { sd(v); var d = $('inDriver'); if (d) liveEval(d, true); };
     }
     /* o separador Dados desenha o painel quando abre */
     if (typeof window.switchTab === 'function') {
