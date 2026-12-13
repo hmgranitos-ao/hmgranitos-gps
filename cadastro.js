@@ -30,6 +30,70 @@
     var c = s.replace(/[^A-Z0-9]/g, ''), m = c.match(/^([A-Z]{2,3})(\d{2})(\d{2})([A-Z]{2})$/);
     return m ? m[1] + '-' + m[2] + '-' + m[3] + '-' + m[4] : s;
   }
+  /* ---------- semelhança (evita duplicados por engano) ---------- */
+  var STOP = { DA: 1, DE: 1, DO: 1, DOS: 1, DAS: 1, E: 1 };
+  function strip(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function toks(s) { return strip(s).split(' ').filter(function (t) { return t && !STOP[t]; }); }
+  function lev(a, b) {
+    var m = a.length, n = b.length, i, j, p = [], c;
+    if (!m) return n; if (!n) return m;
+    for (j = 0; j <= n; j++) p[j] = j;
+    for (i = 1; i <= m; i++) {
+      var prev = p[0]; p[0] = i;
+      for (j = 1; j <= n; j++) { c = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = c; }
+    }
+    return p[n];
+  }
+  function sim(a, b) { var m = Math.max(a.length, b.length); return m ? 1 - lev(a, b) / m : 1; }
+  /* 0 = nada a ver; senão 0.85..1. Todas as palavras do nome mais curto têm de existir (com pequenos erros) no mais longo. */
+  function nameSim(a, b) {
+    var A = toks(a), B = toks(b);
+    if (!A.length || !B.length) return 0;
+    var sh = A.length <= B.length ? A : B, lg = A.length <= B.length ? B : A, used = {}, tot = 0;
+    if (sh.length < 2 && strip(a) !== strip(b)) return 0;
+    for (var i = 0; i < sh.length; i++) {
+      var best = 0, bj = -1;
+      for (var j = 0; j < lg.length; j++) if (!used[j]) { var x = sim(sh[i], lg[j]); if (x > best) { best = x; bj = j; } }
+      if (best < 0.8) return 0;
+      used[bj] = 1; tot += best;
+    }
+    var sc = tot / sh.length;
+    return sc >= 0.85 ? sc : 0;
+  }
+  function similarMot(nome) {
+    return mot.map(function (m) { return { m: m, s: nameSim(nome, m.nome) }; })
+      .filter(function (x) { return x.s > 0; })
+      .sort(function (a, b) { return (ativo(b.m) - ativo(a.m)) || (b.s - a.s); })
+      .slice(0, 3).map(function (x) { return x.m; });
+  }
+  function plateKey(p) { return String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^LDA/, 'LD'); }
+  function similarVia(p) {
+    var k = plateKey(p);
+    return via.filter(function (v) { var k2 = plateKey(v.matricula); return v.matricula !== p && (k2 === k || lev(k, k2) <= 1); })
+      .sort(function (a, b) { return (ativo(b) - ativo(a)); }).slice(0, 3);
+  }
+  function descVia(v) { var m = motById(v.motoristaId); return v.matricula + ' (' + (v.marca || '?') + (m ? ' · ' + m.nome : '') + (ativo(v) ? '' : ' · INATIVA') + ')'; }
+  function escolherSimilarMot(nome) {
+    var c = similarMot(nome);
+    for (var i = 0; i < c.length; i++) {
+      if (!confirm('Já existe um motorista parecido no cadastro:\n\n' + c[i].nome + (ativo(c[i]) ? '' : '  (INATIVO)') + '\n\nÉ o mesmo motorista?\n\nOK = sim, usar este\nCancelar = não, é outra pessoa')) continue;
+      if (!ativo(c[i])) {
+        if (!confirm(c[i].nome + ' está INATIVO.\n\nReativar este motorista?')) continue;
+        c[i].estado = 'ATIVO'; save(); refresh();
+      }
+      return c[i];
+    }
+    return null;
+  }
+  function escolherSimilarVia(p) {
+    var c = similarVia(p);
+    for (var i = 0; i < c.length; i++) {
+      if (!confirm('A matrícula ' + p + ' não existe, mas há uma parecida:\n\n' + descVia(c[i]) + '\n\nQuerias dizer esta?\n\nOK = sim, usar esta\nCancelar = não, é outra viatura')) continue;
+      if (!ativo(c[i])) { alert('Essa viatura está INATIVA. Ativa-a em Dados › Cadastro se voltou a circular.'); return null; }
+      return c[i];
+    }
+    return null;
+  }
   function load() { mot = rd(KM); via = rd(KV); }
   function ativo(x) { return x.estado !== 'INATIVO'; }
   function motByName(n) { n = N(n); for (var i = 0; i < mot.length; i++) if (N(mot[i].nome) === n) return mot[i]; return null; }
@@ -80,7 +144,8 @@
     if (nome == null) return null;
     nome = clean(nome);
     if (nome.split(' ').length < 2) { alert('Escreve o nome completo (nome e apelido).'); return null; }
-    if (motByName(nome)) { alert('Já existe um motorista com esse nome.'); return null; }
+    var ja = motByName(nome); if (ja) { alert('Já existe um motorista com esse nome.'); return ativo(ja) ? ja : null; }
+    var sg = escolherSimilarMot(nome); if (sg) return sg;
     if (!confirm('Criar o motorista:\n\n' + nome + '\n\nO nome está certo?')) return null;
     var m = { id: uid(), nome: nome, telefone: '', estado: 'ATIVO' };
     mot.push(m); save(); refresh(); toast('Motorista criado: ' + nome); return m;
@@ -91,6 +156,8 @@
     p = normPlate(p);
     if (!PLATE_RE.test(p)) { alert('Matrícula inválida. Formato: LD-00-00-AA ou LDA-00-00-AA.'); return null; }
     if (viaByPlate(p)) { alert('Essa matrícula já existe no cadastro.'); return null; }
+    var par = similarVia(p);
+    if (par.length && !confirm('Já existe uma matrícula parecida:\n\n' + par.map(descVia).join('\n') + '\n\nTens a certeza de que ' + p + ' é outra viatura?\n\nOK = sim, criar mesmo assim\nCancelar = não criar')) return null;
     var marca = prompt('Marca (ex.: SINOTRUK, VOLVO, MAN):', marcaSug || '');
     if (marca == null) return null;
     marca = N(clean(marca));
@@ -114,11 +181,14 @@
     if (mot.length && d) {
       var m = motByName(d);
       if (!m && !(rec && N(rec.driver) === d)) {
-        if (confirm('"' + d + '" não existe no cadastro de motoristas.\n\nQueres criá-lo agora?')) {
+        m = escolherSimilarMot(d);                       // 1.ª camada: "querias dizer…?"
+        if (m) eD.value = N(m.nome);
+        else if (confirm('"' + d + '" não existe no cadastro de motoristas.\n\nQueres criá-lo agora?')) {
           m = novoMotorista(d); if (!m) return bad(eD, 'Motorista não criado.');
           eD.value = N(m.nome);
         } else return bad(eD, 'Escolhe um motorista da lista.');
-      } else if (m && !ativo(m) && !(rec && N(rec.driver) === d)) return bad(eD, 'Motorista INATIVO: ' + m.nome + '. Ativa-o no cadastro (Dados) se voltou.');
+      }
+      if (m && !ativo(m) && !(rec && N(rec.driver) === N(m.nome))) return bad(eD, 'Motorista INATIVO: ' + m.nome + '. Ativa-o no cadastro (Dados) se voltou.');
     }
     if (via.length) {
       if (!t && !rec) return bad(eT, 'Indica a matrícula.');
@@ -126,7 +196,8 @@
         var v = viaByPlate(t);
         if (!v && !(rec && rec.truck === t)) {
           if (!PLATE_RE.test(t)) return bad(eT, 'Matrícula inválida: ' + t + ' (formato LD-00-00-AA ou LDA-00-00-AA).');
-          if (confirm('A matrícula ' + t + ' não existe no cadastro de viaturas.\n\nQueres criá-la agora?')) {
+          v = escolherSimilarVia(t);                     // 1.ª camada: "querias dizer…?"
+          if (!v) if (confirm('A matrícula ' + t + ' não existe no cadastro de viaturas.\n\nQueres criá-la agora?')) {
             v = novaViatura(t, eB && eB.value); if (!v) return bad(eT, 'Viatura não criada.');
           } else return bad(eT, 'Escolhe uma matrícula do cadastro.');
         }
@@ -243,6 +314,7 @@
       var nome = clean($('addMNome').value);
       if (nome.split(' ').length < 2) return toast('Escreve o nome completo (nome e apelido).', 'error');
       if (motByName(nome)) return toast('Já existe um motorista com esse nome.', 'error');
+      var sgm = escolherSimilarMot(nome); if (sgm) { renderPanel(); return toast('Já existe: ' + sgm.nome + '. Não foi criado outro.'); }
       if (!confirm('Criar o motorista:\n\n' + nome + '\n\nO nome está certo?')) return;
       mot.push({ id: uid(), nome: nome, telefone: clean($('addMTel').value), estado: 'ATIVO' }); save(); refresh(); return toast('Motorista criado.');
     }
@@ -251,6 +323,8 @@
       if (!PLATE_RE.test(p)) return toast('Matrícula inválida (LD-00-00-AA ou LDA-00-00-AA).', 'error');
       if (viaByPlate(p)) return toast('Essa matrícula já existe.', 'error');
       if (!marca) return toast('Indica a marca.', 'error');
+      var parv = similarVia(p);
+      if (parv.length && !confirm('Já existe uma matrícula parecida:\n\n' + parv.map(descVia).join('\n') + '\n\nTens a certeza de que ' + p + ' é outra viatura?\n\nOK = sim, criar mesmo assim\nCancelar = não criar')) return;
       if (!confirm('Criar a viatura:\n\n' + p + ' · ' + marca + '\n\nEstá certo?')) return;
       via.push({ id: uid(), matricula: p, marca: marca, ni: clean($('addVNi').value), categoria: clean($('addVCat').value), motoristaId: '', estado: 'ATIVO' }); save(); refresh(); return toast('Viatura criada.');
     }
@@ -371,6 +445,6 @@
       window.switchTab = function (id) { var r = st.apply(this, arguments); if (id === 'tab-dados') renderPanel(); return r; };
     }
   }
-  window.HMCad = { refresh: refresh, validarForm: validarForm, renderPanel: renderPanel, normPlate: normPlate, _t: { resolveDriver: resolveDriver, normPlate: normPlate } };
+  window.HMCad = { refresh: refresh, validarForm: validarForm, renderPanel: renderPanel, normPlate: normPlate, _t: { resolveDriver: resolveDriver, normPlate: normPlate, nameSim: nameSim, similarMot: similarMot, similarVia: similarVia } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
