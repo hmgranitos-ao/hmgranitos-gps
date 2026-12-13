@@ -10,7 +10,7 @@ const EXT_CACHE = VERSION + '-ext';
 const NET_TIMEOUT = 3000;
 
 const CORE = [
-  './', 'index.html', 'sync.js', 'supabase-config.js', 'migrar.html',
+  './', 'index.html', 'sync.js', 'cadastro.js', 'supabase-config.js', 'migrar.html',
   'vendor/supabase.js', 'vendor/jspdf.umd.min.js', 'vendor/jspdf.plugin.autotable.min.js', 'vendor/xlsx.full.min.js',
   'manifest.webmanifest', 'favicon.svg', 'favicon-32.png', 'apple-touch-icon-180.png',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'

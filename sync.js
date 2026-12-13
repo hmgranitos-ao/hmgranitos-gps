@@ -57,11 +57,37 @@
     return JSON.stringify(out);
   }
   var unpackCache = {};
+  function isQuota(e) { return !!e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014 || /quota/i.test(e.message || '')); }
+  function usageReport() {
+    var rows = [], tot = 0, i, k, n;
+    for (i = 0; i < LS.length; i++) { k = LS.key(i); n = (_getItem.call(LS, k) || '').length; tot += k.length + n; rows.push([k, n]); }
+    rows.sort(function (a, b) { return b[1] - a[1]; });
+    return { total: tot, top: rows.slice(0, 6) };
+  }
+  function usageText() {
+    var u = usageReport();
+    return 'ocupação do armazenamento deste endereço: ' + (u.total / 1e6).toFixed(2) + ' M caracteres (limite ~5 M). Maiores: ' +
+      u.top.map(function (r) { return r[0] + '=' + (r[1] / 1e6).toFixed(2) + 'M'; }).join(', ');
+  }
+  function setWithRecovery(k, v) {
+    try { _setItem.call(LS, k, v); return; }
+    catch (e) {
+      if (!isQuota(e)) throw e;
+      // 1º recurso: libertar os snapshots (reconstroem-se sozinhos) e tentar de novo
+      for (var i = LS.length - 1; i >= 0; i--) {
+        var kk = LS.key(i);
+        if (kk && kk.indexOf('HM_SYNC_SNAP_') === 0 && kk !== k) Storage.prototype.removeItem.call(LS, kk);
+      }
+      try { _setItem.call(LS, k, v); console.warn('[HMSync] espaço libertado (snapshots) para gravar', k); return; }
+      catch (e2) { throw new Error('Sem espaço para gravar ' + k + ' (' + (v.length / 1e6).toFixed(2) + ' M). ' + usageText()); }
+    }
+  }
   function putLS(k, v) {                       // grava (compactando se for grande)
     if (typeof v === 'string' && v.length > PACK_MIN && v.charAt(0) === '[' && (KEYS_LS[k])) {
-      try { var a = parse(v, null); var pk = Array.isArray(a) && pack(a); if (pk) v = pk; } catch (e) { /* grava normal */ }
+      try { var a = parse(v, null); var pk = Array.isArray(a) && pack(a); if (pk) v = pk; }
+      catch (e) { console.warn('[HMSync] compactação falhou, a gravar normal:', e); }
     }
-    _setItem.call(LS, k, v);
+    setWithRecovery(k, v);
   }
   function rawSet(k, v) { putLS(k, v); }
   var KEYS_LS = { HM_LOGISTICA_DB: 1, HM_OFICINA_DB: 1 };
@@ -118,6 +144,17 @@
     ['peca', 'peca', 'text'], ['obs', 'obs', 'text'], ['autoSaida', 'auto_saida', 'bool']
   ];
 
+  // cadastro (ver cadastro.js / cadastro_supabase.sql): o resto (aliases, nota, incompleto…) vai para a coluna extra
+  var MOTORISTAS = [
+    ['nome', 'nome', 'text'], ['telefone', 'telefone', 'text'],
+    ['estado', 'estado', 'text', { values: ['ATIVO', 'INATIVO'], def: 'ATIVO' }]
+  ];
+  var VIATURAS = [
+    ['matricula', 'matricula', 'text'], ['marca', 'marca', 'text'], ['ni', 'ni', 'text'],
+    ['categoria', 'categoria', 'text'], ['motoristaId', 'motorista_id', 'text'],
+    ['estado', 'estado', 'text', { values: ['ATIVO', 'INATIVO'], def: 'ATIVO' }]
+  ];
+
   function toServer(spec, row) {
     var out = { id: row.id }, known = { id: 1 };
     spec.forEach(function (c) {
@@ -163,6 +200,8 @@
   var DATASETS = [
     listDataset('viagens', 'HM_LOGISTICA_DB', 'viagens', VIAGENS),
     listDataset('oficina', 'HM_OFICINA_DB', 'oficina', OFICINA),
+    listDataset('motoristas', 'HM_MOTORISTAS_DB', 'motoristas', MOTORISTAS),
+    listDataset('viaturas', 'HM_VIATURAS_DB', 'viaturas', VIATURAS),
     { // HM_CUSTOM_ROUTES: ["Rota A","Rota B"]
       name: 'rotas', key: 'HM_CUSTOM_ROUTES', table: 'rotas_custom', pk: 'nome', order: 'created_at',
       read: function () {
@@ -319,7 +358,7 @@
     });
     if (!same) {
       try { ds.write(rows); }
-      catch (e) { throw new Error('Armazenamento local cheio ao gravar ' + ds.name + ' (' + rows.length + ' registos). ' + (e && e.message || '')); }
+      catch (e) { throw new Error('Não foi possível gravar ' + ds.name + ' (' + rows.length + ' registos). ' + (e && e.message || '')); }
     }
     writeSnap(ds, snap);            // só depois de os dados locais estarem gravados
     return !same;
@@ -443,6 +482,7 @@
       window.dispatchEvent(new CustomEvent('hm:signedout'));
     },
     sync: function () { return sync(); },
+    diag: function () { return usageText(); },
     pending: pendingCount
   };
   window.HMSync = api;
