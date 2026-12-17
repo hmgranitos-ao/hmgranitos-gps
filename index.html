@@ -409,6 +409,9 @@ tbody tr:last-child td{border-bottom:none}
       <div><label>Marca</label><select id="mecBrand"><option value="">— Seleccionar —</option></select></div>
       <div><label>Motorista habitual</label><input type="text" id="mecDriver" placeholder="Opcional"></div>
       <div><label>Avaria / Motivo</label><input type="text" id="mecAvaria" placeholder="Ex: Pneu furado, motor..." required></div>
+      <div><label>Km actuais</label><input type="number" id="mecKm" min="0"></div>
+      <div><label>Categoria</label><select id="mecCat"><option value="">—</option><option>Mecânica</option><option>Eléctrica</option><option>Electrónica</option><option>Mista</option></select></div>
+      <div><label>Combustível</label><input type="text" id="mecComb"></div>
       <div><label>Data de Entrada</label><input type="date" id="mecDataEntrada" required></div>
       <div><label>Hora de Entrada</label><input type="time" id="mecHoraEntrada" required></div>
       <div><label>Data de Saída</label><input type="date" id="mecDataSaida" placeholder="Opcional"></div>
@@ -417,6 +420,7 @@ tbody tr:last-child td{border-bottom:none}
       <div><label>Peça pedida ao Armazém</label><input type="text" id="mecPeca" placeholder="Opcional — nome da peça"></div>
       <div style="grid-column:span 2"><label>Observações</label><input type="text" id="mecObs" placeholder="Notas adicionais (opcional)"></div>
       <div><button type="submit" class="btn btn-primary" style="width:100%">+ Registar na Oficina</button></div>
+      <div><button type="button" id="mecEmitir" class="btn btn-outline" style="width:100%">🖨️ Emitir folha</button></div>
     </form>
   </div>
 
@@ -427,9 +431,9 @@ tbody tr:last-child td{border-bottom:none}
 
   <div class="export-bar">
     <span class="export-bar-label">Filtros:</span>
-    <select id="mecFEstado"><option value="">Todos os estados</option><option value="EM_REPARACAO">Em Reparação</option><option value="AGUARDA_PECAS">Aguarda Peças</option><option value="REPARADO">Reparado</option></select>
+    <select id="mecFEstado"><option value="">Todos os estados</option><option value="TRIAGEM">Triagem</option><option value="EM_REPARACAO">Em Reparação</option><option value="AGUARDA_PECAS">Aguarda Peças</option><option value="REPARADO">Reparado</option></select>
     <select id="mecFBrand"><option value="">Todas as marcas</option></select>
-    <input type="text" id="mecFTruck" placeholder="Filtrar por matrícula...">
+    <input type="text" id="mecFTruck" placeholder="Matrícula ou motorista...">
     <input type="date" id="mecFStart" title="Data início">
     <input type="date" id="mecFEnd" title="Data fim">
     <button class="btn btn-outline" onclick="renderMecanica()">Aplicar</button>
@@ -637,7 +641,7 @@ tbody tr:last-child td{border-bottom:none}
     <div class="modal-field"><label>Data de Saída</label><input type="date" id="me-dataSaida"></div>
     <div class="modal-field"><label>Hora de Saída</label><input type="time" id="me-horaSaida"></div>
     <div class="modal-field"><label>Estado</label>
-      <select id="me-estado" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--text);outline:none">
+      <select id="me-estado" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--text);outline:none"><option value="TRIAGEM">Triagem</option>
         <option value="EM_REPARACAO">Em Reparação</option>
         <option value="AGUARDA_PECAS">Aguarda Peças (Armazém)</option>
         <option value="REPARADO">Reparado</option>
@@ -723,7 +727,7 @@ function renderExec(){populateExecDropdowns();const filtered=getExecFiltered(),r
 function renderDesemp(){const filtered=getFiltered(),g=buildGrouped(filtered),dKeys=Object.keys(g);if(!dKeys.length){document.getElementById('despHighlights').innerHTML='';document.querySelector('#despTable tbody').innerHTML='<tr><td colspan="10"><div class="empty"><div class="empty-icon">📊</div>Sem dados.</div></td></tr>';document.getElementById('despMenosParagens').innerHTML='<div class="empty" style="padding:20px">Sem dados.</div>';document.getElementById('despMaisParagens').innerHTML='<div class="empty" style="padding:20px">Sem dados.</div>';return;}const maxViagens=Math.max.apply(null,dKeys.map(function(d){return g[d].totalQty;}));const maxStop=Math.max.apply(null,dKeys.map(function(d){return g[d].totalStop;}));const scored=dKeys.map(function(d){return{driver:d,dg:g[d],score:calcScore(g[d],maxViagens,maxStop)};});const sortBy=document.getElementById('despSort').value;scored.sort(function(a,b){if(sortBy==='viagens')return b.dg.totalQty-a.dg.totalQty;if(sortBy==='km')return b.dg.totalKm-a.dg.totalKm;if(sortBy==='trota')return b.dg.totalTime-a.dg.totalTime;if(sortBy==='paragem_asc')return a.dg.totalStop-b.dg.totalStop;if(sortBy==='paragem_desc')return b.dg.totalStop-a.dg.totalStop;if(sortBy==='score')return b.score-a.score;return 0;});document.getElementById('desemp-badge').textContent=scored.length+' motoristas avaliados';document.getElementById('desemp-table-badge').textContent='Ordenado por: '+document.getElementById('despSort').options[document.getElementById('despSort').selectedIndex].text;const byScore=scored.slice().sort(function(a,b){return b.score-a.score;});const byViagens=scored.slice().sort(function(a,b){return b.dg.totalQty-a.dg.totalQty;});const byStopAsc=scored.slice().sort(function(a,b){return a.dg.totalStop-b.dg.totalStop;}).filter(function(x){return x.dg.totalQty>0;});const byStopDesc=scored.slice().sort(function(a,b){return b.dg.totalStop-a.dg.totalStop;}).filter(function(x){return x.dg.totalStop>0;});document.getElementById('despHighlights').innerHTML='<div class="desemp-card gold"><div class="desemp-card-label">🏆 Melhor Pontuação</div><div class="desemp-card-name">'+(byScore[0]?byScore[0].driver:'—')+'</div><div class="desemp-card-val">'+(byScore[0]?byScore[0].score+' pts · '+scoreLevel(byScore[0].score).desc:'—')+'</div><div class="score-bar-outer"><div class="score-bar-inner" style="width:'+(byScore[0]?byScore[0].score:0)+'%;background:var(--accent)"></div></div></div><div class="desemp-card blue"><div class="desemp-card-label">🚛 Mais Viagens</div><div class="desemp-card-name">'+(byViagens[0]?byViagens[0].driver:'—')+'</div><div class="desemp-card-val">'+(byViagens[0]?byViagens[0].dg.totalQty+' viagens · '+byViagens[0].dg.totalKm+' km':'—')+'</div><div class="score-bar-outer"><div class="score-bar-inner" style="width:'+(byViagens[0]?Math.round(byViagens[0].dg.totalQty/maxViagens*100):0)+'%;background:var(--accent2)"></div></div></div><div class="desemp-card green"><div class="desemp-card-label">⏱ Menos Paragens</div><div class="desemp-card-name">'+(byStopAsc[0]?byStopAsc[0].driver:'—')+'</div><div class="desemp-card-val">'+(byStopAsc[0]?toTime(byStopAsc[0].dg.totalStop)+' parado':'—')+'</div><div class="score-bar-outer"><div class="score-bar-inner" style="width:'+(byStopAsc[0]&&maxStop>0?Math.max(5,Math.round((1-byStopAsc[0].dg.totalStop/maxStop)*100)):0)+'%;background:var(--success)"></div></div></div><div class="desemp-card red"><div class="desemp-card-label">⚠ Mais Paragens</div><div class="desemp-card-name">'+(byStopDesc[0]?byStopDesc[0].driver:'—')+'</div><div class="desemp-card-val">'+(byStopDesc[0]?toTime(byStopDesc[0].dg.totalStop)+' parado':'—')+'</div><div class="score-bar-outer"><div class="score-bar-inner" style="width:'+(byStopDesc[0]&&maxStop>0?Math.round(byStopDesc[0].dg.totalStop/maxStop*100):0)+'%;background:var(--danger)"></div></div></div>';const tbody=document.querySelector('#despTable tbody');tbody.innerHTML='';scored.forEach(function(item,idx){const dg=item.dg;const total=dg.concluidas+(dg.intermedias||0)+dg.incompletas;const taxaConc=total>0?Math.round((dg.concluidas/total)*100):100;const lv=scoreLevel(item.score);const pctViagens=maxViagens>0?Math.round((dg.totalQty/maxViagens)*100):0;const pctStop=maxStop>0?Math.round((dg.totalStop/maxStop)*100):0;const stopColor=dg.totalStop===0?'var(--success)':(pctStop>60?'#f87171':(pctStop>30?'#fcd34d':'#4ade80'));const tr=tbody.insertRow();tr.innerHTML='<td style="color:var(--muted);font-family:\'DM Mono\',monospace">'+(idx+1)+'</td><td class="driver-name">'+item.driver+'</td><td style="text-align:center"><span class="qty-badge">'+dg.totalQty+'</span><div class="perf-bar-wrap" style="margin-top:4px"><div class="perf-bar-bg"><div class="perf-bar-fill" style="width:'+pctViagens+'%;background:var(--accent2)"></div></div></div></td><td style="text-align:center;font-family:\'DM Mono\',monospace;font-size:12px;color:var(--muted2)">'+dg.totalKm+' km</td><td style="text-align:center;font-family:\'DM Mono\',monospace;font-size:12px;color:var(--accent)">'+toTime(dg.totalTime)+'</td><td style="text-align:center;font-family:\'DM Mono\',monospace;font-size:12px;color:'+stopColor+'">'+toTime(dg.totalStop)+'<div class="perf-bar-wrap" style="margin-top:4px"><div class="perf-bar-bg"><div class="perf-bar-fill" style="width:'+pctStop+'%;background:'+stopColor+'"></div></div></div></td><td style="text-align:center"><span style="font-family:\'DM Mono\',monospace;font-size:12px;color:'+(taxaConc>=80?'#4ade80':taxaConc>=50?'#fcd34d':'#f87171')+'">'+taxaConc+'%</span><br><span style="font-size:10px;color:var(--muted)">'+dg.concluidas+' / '+(dg.intermedias||0)+' / '+dg.incompletas+'</span></td><td style="text-align:center;color:'+(dg.breakdowns.length?'#fcd34d':'var(--muted)')+'">'+dg.breakdowns.length+'</td><td style="text-align:center;font-family:\'DM Mono\',monospace;font-size:13px;color:var(--text)">'+item.score+'</td><td style="text-align:center"><span class="score-pill '+lv.cls+'">'+lv.label+'</span><div style="font-size:10px;color:var(--muted);margin-top:2px">'+lv.desc+'</div></td>';});const menosEl=document.getElementById('despMenosParagens');const comViagens=byStopAsc.filter(function(x){return x.dg.totalQty>0;});if(!comViagens.length){menosEl.innerHTML='<div class="empty" style="padding:20px">Sem dados.</div>';}else{menosEl.innerHTML='<div class="table-wrap"><table class="desemp-table"><thead><tr><th>#</th><th>Motorista</th><th>Paragem</th><th>Viagens</th><th>Eficiência</th></tr></thead><tbody>'+comViagens.slice(0,8).map(function(x,i){const pct=maxStop>0?Math.round((1-(x.dg.totalStop/maxStop))*100):100;const col=x.dg.totalStop===0?'#4ade80':'var(--success)';return'<tr><td style="color:var(--muted)">'+(i+1)+'</td><td class="driver-name">'+x.driver+'</td><td style="font-family:\'DM Mono\',monospace;font-size:12px;color:'+col+'">'+toTime(x.dg.totalStop)+'</td><td><span class="qty-badge">'+x.dg.totalQty+'</span></td><td style="min-width:80px"><div class="perf-bar-bg"><div class="perf-bar-fill" style="width:'+pct+'%;background:var(--success)"></div></div><span style="font-size:10px;color:var(--muted)">'+pct+'%</span></td></tr>';}).join('')+'</tbody></table></div>';}const maisEl=document.getElementById('despMaisParagens');if(!byStopDesc.length){maisEl.innerHTML='<div class="empty" style="padding:20px">Sem paragens registadas.</div>';}else{maisEl.innerHTML='<div class="table-wrap"><table class="desemp-table"><thead><tr><th>#</th><th>Motorista</th><th>Paragem</th><th>Viagens</th><th>% máx.</th></tr></thead><tbody>'+byStopDesc.slice(0,8).map(function(x,i){const pct=maxStop>0?Math.round((x.dg.totalStop/maxStop)*100):0;const col=pct>60?'#f87171':(pct>30?'#fcd34d':'#4ade80');return'<tr><td style="color:var(--muted)">'+(i+1)+'</td><td class="driver-name">'+x.driver+'</td><td style="font-family:\'DM Mono\',monospace;font-size:12px;color:'+col+'">'+toTime(x.dg.totalStop)+'</td><td><span class="qty-badge">'+x.dg.totalQty+'</span></td><td style="min-width:80px"><div class="perf-bar-bg"><div class="perf-bar-fill" style="width:'+pct+'%;background:'+col+'"></div></div><span style="font-size:10px;color:var(--muted)">'+pct+'%</span></td></tr>';}).join('')+'</tbody></table></div>';}}
 function getOficinaDB(){try{return JSON.parse(localStorage.getItem('HM_OFICINA_DB')||'[]');}catch(e){return[];}}
 function saveOficinaDB(arr){localStorage.setItem('HM_OFICINA_DB',JSON.stringify(arr));}
-function mecEstadoLabel(e){return e==='EM_REPARACAO'?'Em Reparação':e==='AGUARDA_PECAS'?'Aguarda Peças':e==='REPARADO'?'Reparado':e;}
+function mecEstadoLabel(e){return e==='TRIAGEM'?'Triagem':e==='EM_REPARACAO'?'Em Reparação':e==='AGUARDA_PECAS'?'Aguarda Peças':e==='REPARADO'?'Reparado':e;}
 function mecEstadoBadgeCls(e){return e==='EM_REPARACAO'?'badge-incomp':e==='AGUARDA_PECAS'?'badge-inter':'badge-conc';}
 function populateMecSelects(){
   const brands=[...new Set(db.map(function(d){return d.brand;}).filter(Boolean))].sort();
@@ -744,7 +748,7 @@ function checkAutoSaidaOficina(truck,dataViagem,horaViagem){
   const oficina=getOficinaDB();
   let changed=false;
   oficina.forEach(function(r){
-    if(r.truck===truck&&r.estado!=='REPARADO'){
+    if(r.truck===truck&&r.estado!=='REPARADO'&&r.estado!=='TRIAGEM'){
       r.estado='REPARADO';
       r.dataSaida=dataViagem||r.dataSaida||new Date().toISOString().split('T')[0];
       r.horaSaida=horaViagem||r.horaSaida||'';
@@ -812,6 +816,57 @@ function mecRemover(id){
   renderMecanica();
   showToast('Registo removido.');
 }
+function mecReceber(id){
+  const o=getOficinaDB(),r=o.find(function(x){return x.id===id;});
+  if(!r||r.estado!=='TRIAGEM')return;
+  const n=new Date();
+  r.estado='EM_REPARACAO';
+  r.dataEntrada=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
+  r.horaEntrada=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  saveOficinaDB(o);renderMecanica();showToast('Folha recebida: '+r.truck);
+}
+function mecImprimir(r,w){
+  if(!w){showToast('O navegador bloqueou a janela de impressão. Permita pop-ups e use 🖨️ na tabela.','error');return;}
+  const x=function(v){return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');};
+  const d=String(r.emitidaData||r.dataEntrada||'').split('-').reverse().join('/');
+  const via=function(nome){return '<section><header><div><b class="t">HMGRANITOS</b><br><i>Departamento de Transportes GPS</i><br>Folha de Obra — Mecânica &amp; Elétrica Auto</div>'+
+    '<div class="r"><b>N.º de Obra: '+x(r.folhaNo)+'</b><br>Data: '+d+'<br>Hora Entrada: '+x(r.emitidaHora||r.horaEntrada)+'<br><b>'+nome+'</b></div></header>'+
+    '<h3>DADOS DO VEÍCULO</h3><table><tr><th>Matrícula / Máquina</th><th>Marca</th><th>Modelo / Trailer</th><th>Outros</th></tr><tr><td>'+x(r.truck)+'</td><td>'+x(r.brand)+'</td><td></td><td></td></tr>'+
+    '<tr><th colspan="2">Km Actuais / Odómetro</th><th colspan="2">Combustível</th></tr><tr><td colspan="2">'+x(r.km)+'</td><td colspan="2">'+x(r.combustivel)+'</td></tr></table>'+
+    '<h3>TIPO DE AVARIA / CATEGORIA</h3><p>'+['Mecânica','Eléctrica','Electrónica','Mista'].map(function(c){return (r.categoria===c?'☒ ':'☐ ')+c;}).join('&emsp;&emsp;&emsp;')+'</p>'+
+    '<h3>DESCRIÇÃO DA AVARIA (RELATADA PELO CLIENTE)</h3><p class="desc">'+x(r.avaria)+(r.obs?'<br>'+x(r.obs):'')+'</p>'+
+    '<footer><div>Assinatura do Técnico / Chefe de Oficina<br><br>Nome:</div><div>Assinatura do Solicitante<br><br>Nome: '+x(r.driver)+'</div></footer></section>';};
+  w.document.write('<!doctype html><meta charset="utf-8"><title>'+x(r.folhaNo)+'</title><style>@page{size:A4;margin:0}body{margin:0;font:10pt Arial}section{box-sizing:border-box;height:148mm;padding:7mm 10mm;overflow:hidden}section+section{border-top:1px dashed #000}header,footer{display:flex;justify-content:space-between}.t{font-size:18pt}.r{text-align:right}h3{font-size:9pt;margin:2mm 0 1mm;border:1px solid #000;padding:1mm 2mm}table{width:100%;text-align:left;table-layout:fixed}td{height:6mm;font-size:12pt}p{margin:1mm 2mm}.desc{height:30mm;overflow:hidden;font-size:12pt}footer div{width:45%;border-top:1px solid #000;text-align:center;padding-top:1mm}</style>'+via('Via Oficina')+via('Via Registo'));
+  w.document.close();w.focus();setTimeout(function(){w.print();},300);
+}
+document.getElementById('mecEmitir').addEventListener('click',async function(){
+  const btn=this,v=function(i){return document.getElementById(i).value.trim();};
+  if(!v('mecTruck')||!v('mecDriver')||!v('mecAvaria')){showToast('Preencha matrícula, motorista e avaria.','error');return;}
+  if(v('mecAvaria').length>300){showToast('Descrição demasiado longa para a folha (máx. 300).','error');return;}
+  const w=window.open('','_blank');btn.disabled=true;
+  try{
+    const res=await HMSync.rpc('proxima_folha');
+    if(res.error||!res.data)throw res.error||new Error('sem número');
+    const n=new Date(),data=v('mecDataEntrada'),hora=v('mecHoraEntrada')||n.toTimeString().slice(0,5);
+    const r={id:Date.now()+'_'+Math.random().toString(36).slice(2,8),folhaNo:res.data,truck:norm(v('mecTruck')),brand:v('mecBrand'),driver:norm(v('mecDriver')),
+      avaria:v('mecAvaria'),obs:v('mecObs'),km:v('mecKm'),categoria:v('mecCat'),combustivel:v('mecComb'),dataEntrada:data,horaEntrada:hora,emitidaData:data,emitidaHora:hora,
+      dataSaida:'',horaSaida:'',estado:'TRIAGEM',peca:'',autoSaida:false};
+    const o=getOficinaDB();o.push(r);saveOficinaDB(o);
+    document.getElementById('mecForm').reset();renderMecanica();mecImprimir(r,w);
+  }catch(e){if(w)w.close();showToast('Não foi possível obter o número. Verifique a internet e o login.','error');}
+  finally{btn.disabled=false;}
+});
+/* listas de motoristas e viaturas do cadastro */
+['mecDriver:HM_MOTORISTAS_DB:nome','mecTruck:HM_VIATURAS_DB:matricula'].forEach(function(c){
+  const p=c.split(':'),el=document.getElementById(p[0]);
+  el.addEventListener('focus',function(){
+    if(el.getAttribute('list')&&el.getAttribute('list')!==p[0]+'L')return;
+    let l=document.getElementById(p[0]+'L');
+    if(!l){l=document.createElement('datalist');l.id=p[0]+'L';document.body.appendChild(l);el.setAttribute('list',l.id);}
+    l.textContent='';
+    JSON.parse(localStorage.getItem(p[1])||'[]').forEach(function(i){if(i.estado!=='INATIVO'){const o=document.createElement('option');o.value=i[p[2]]||'';l.appendChild(o);}});
+  });
+});
 function getMecFiltered(){
   const fe=document.getElementById('mecFEstado').value,fb=document.getElementById('mecFBrand').value,
         ft=norm(document.getElementById('mecFTruck').value),fs=document.getElementById('mecFStart').value,
@@ -819,7 +874,7 @@ function getMecFiltered(){
   return getOficinaDB().filter(function(r){
     if(fe&&r.estado!==fe)return false;
     if(fb&&(r.brand||'')!==fb)return false;
-    if(ft&&r.truck.indexOf(ft)===-1)return false;
+    if(ft&&r.truck.indexOf(ft)===-1&&norm(r.driver||'').indexOf(ft)===-1)return false;
     if(fs&&r.dataEntrada<fs)return false;
     if(fend&&r.dataEntrada>fend)return false;
     return true;
@@ -841,7 +896,7 @@ function getMecFilteredComAlerta(){
   const baseIds=new Set(base.map(function(r){return r.id;}));
   const longStays=getOficinaDB().filter(function(r){
     if(baseIds.has(r.id))return false;
-    if(r.estado==='REPARADO')return false;
+    if(r.estado==='REPARADO'||r.estado==='TRIAGEM')return false;
     if(mecDiasNaOficina(r)<MEC_DIAS_ALERTA)return false;
     if(fe&&r.estado!==fe)return false;
     if(fb&&(r.brand||'')!==fb)return false;
@@ -851,6 +906,7 @@ function getMecFilteredComAlerta(){
   return base.concat(longStays).sort(function(a,b){return (b.dataEntrada+(b.horaEntrada||'')).localeCompare(a.dataEntrada+(a.horaEntrada||''));});
 }
 function mecDuration(r){
+  if(r.estado==='TRIAGEM')return null;
   const start=new Date(r.dataEntrada+'T'+(r.horaEntrada||'00:00'));
   const end=r.dataSaida?new Date(r.dataSaida+'T'+(r.horaSaida||'00:00')):new Date();
   const diffMs=end-start;
@@ -884,7 +940,7 @@ function renderMecanica(){
   const wrap=document.getElementById('mecTableWrap');
   if(!filtered.length){wrap.innerHTML='<div class="empty"><div class="empty-icon">🔧</div>Sem registos de oficina para os filtros seleccionados.</div>';return;}
   wrap.innerHTML='<div class="table-wrap"><table><thead><tr>'+
-    '<th>Viatura</th><th>Marca</th><th>Motorista</th><th>Avaria</th><th>Entrada</th><th>Saída</th><th>Duração</th><th>Peça (Armazém)</th><th>Estado</th><th>Obs.</th><th>Acções</th>'+
+    '<th>Folha nº</th><th>Viatura</th><th>Marca</th><th>Motorista</th><th>Avaria</th><th>Entrada</th><th>Saída</th><th>Duração</th><th>Peça (Armazém)</th><th>Estado</th><th>Obs.</th><th>Acções</th>'+
     '</tr></thead><tbody>'+filtered.map(function(r){
       const dur=mecDuration(r);
       const estadoSelect='<select data-action="estado" data-id="'+r.id+'" style="font-size:11px;padding:3px 6px">'+
@@ -892,6 +948,7 @@ function renderMecanica(){
         '<option value="AGUARDA_PECAS"'+(r.estado==='AGUARDA_PECAS'?' selected':'')+'>Aguarda Peças</option>'+
         '<option value="REPARADO"'+(r.estado==='REPARADO'?' selected':'')+'>Reparado</option></select>';
       return '<tr>'+
+        '<td style="white-space:nowrap;font-size:11px">'+(r.folhaNo?r.folhaNo+' <button class="btn btn-outline" style="padding:2px 6px" data-action="print" data-id="'+r.id+'" title="Reimprimir">🖨️</button>':'—')+'</td>'+
         '<td><span class="truck-pill">'+r.truck+'</span></td>'+
         '<td style="font-size:11px;color:var(--muted2)">'+(r.brand||'—')+'</td>'+
         '<td class="driver-name" style="font-size:12px">'+(r.driver||'—')+'</td>'+
@@ -900,7 +957,7 @@ function renderMecanica(){
         '<td style="font-family:\'DM Mono\',monospace;font-size:11px">'+(r.dataSaida?fmtDate(r.dataSaida)+' '+(r.horaSaida||''):'—')+(r.autoSaida?' <span style="color:#93c5fd;font-size:9px">(auto)</span>':'')+'</td>'+
         '<td style="font-family:\'DM Mono\',monospace;font-size:11px;color:var(--muted2)">'+(dur||'—')+'</td>'+
         '<td style="font-size:11px">'+(r.peca||'—')+'</td>'+
-        '<td>'+estadoSelect+'</td>'+
+        '<td>'+(r.estado==='TRIAGEM'?'Triagem <button class="btn btn-primary" style="padding:4px 8px;font-size:11px" data-action="receber" data-id="'+r.id+'">Receber</button>':estadoSelect)+'</td>'+
         '<td style="font-size:11px;color:var(--muted2)">'+(r.obs||'—')+'</td>'+
         '<td style="white-space:nowrap"><button class="btn btn-outline" style="padding:4px 8px;font-size:11px;margin-right:4px" data-action="edit" data-id="'+r.id+'">✎ Editar</button><button class="btn btn-outline" style="padding:4px 8px;font-size:11px" data-action="remove" data-id="'+r.id+'">✕</button></td>'+
         '</tr>';
@@ -915,6 +972,8 @@ function renderMecanica(){
     const action=btn.getAttribute('data-action');
     if(action==='edit')openMecEditModal(id);
     else if(action==='remove')mecRemover(id);
+    else if(action==='receber')mecReceber(id);
+    else if(action==='print'){const r=getOficinaDB().find(function(x){return x.id===id;});if(r)mecImprimir(r,window.open('','_blank'));}
   });
   wrap.addEventListener('change',function(e){
     const sel=e.target.closest('[data-action="estado"]');

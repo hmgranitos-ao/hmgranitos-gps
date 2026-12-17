@@ -140,7 +140,7 @@
     ['avaria', 'avaria', 'text'], ['dataEntrada', 'data_entrada', 'date'],
     ['horaEntrada', 'hora_entrada', 'text'], ['dataSaida', 'data_saida', 'date'],
     ['horaSaida', 'hora_saida', 'text'],
-    ['estado', 'estado', 'text', { values: ['EM_REPARACAO', 'AGUARDA_PECAS', 'REPARADO'], def: 'EM_REPARACAO' }],
+    ['estado', 'estado', 'text', { values: ['EM_REPARACAO', 'AGUARDA_PECAS', 'REPARADO', 'TRIAGEM'], def: 'EM_REPARACAO' }],
     ['peca', 'peca', 'text'], ['obs', 'obs', 'text'], ['autoSaida', 'auto_saida', 'bool']
   ];
 
@@ -485,6 +485,7 @@
     diag: function () { return usageText(); },
     pending: pendingCount
   };
+  api.rpc = function (n, a) { return sb ? sb.rpc(n, a) : Promise.resolve({ error: { message: 'Supabase não configurado' } }); };
   window.HMSync = api;
 
   initClient();
