@@ -165,7 +165,14 @@ tbody tr:last-child td{border-bottom:none}
 .donut-center-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
 .donut-center-val{font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--text);line-height:1}
 .donut-center-sub{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px}
-.route-legend{display:flex;flex-direction:column;gap:8px}
+.route-legend{display:flex;flex-direction:column;gap:4px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 70px 42px;gap:10px;align-items:center;padding:5px 8px;border-radius:8px;cursor:pointer;transition:background .15s,opacity .15s}
+.bar-row:hover{background:rgba(255,255,255,.03)}
+.bar-row.dimmed{opacity:.35}
+.bar-name{font-size:12px;color:var(--text);font-family:'DM Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{height:10px;background:rgba(255,255,255,.06);border-radius:5px;overflow:hidden}
+.bar-fill{height:100%;border-radius:5px}
+@media(max-width:600px){.bar-row{grid-template-columns:105px 1fr 56px 38px;gap:6px}}
 .legend-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;transition:background .15s,opacity .15s;border:1px solid transparent}
 .legend-item:hover{background:rgba(255,255,255,.03)}
 .legend-item.dimmed{opacity:.35}
@@ -298,9 +305,9 @@ tbody tr:last-child td{border-bottom:none}
     </div>
   </div>
   <div class="panel">
-    <div class="panel-header"><span class="panel-title">Comparação de Rotas</span><span class="panel-badge" id="chart-badge">—</span></div>
-    <div class="chart-row">
-      <div class="donut-wrap">
+    <div class="panel-header" style="cursor:pointer" onclick="toggleRotasPanel()"><span class="panel-title">Comparação de Rotas <span id="rotasCaret" style="color:var(--muted)">▾</span></span><span class="panel-badge" id="chart-badge">—</span></div>
+    <div class="chart-row" id="rotasBody" style="grid-template-columns:1fr">
+      <div class="donut-wrap" style="display:none">
         <svg id="routeDonut" viewBox="0 0 220 220" width="220" height="220"></svg>
         <div class="donut-center-label"><div class="donut-center-val" id="donutCenterVal">0</div><div class="donut-center-sub">viagens</div></div>
       </div>
@@ -812,8 +819,30 @@ function calcScore(dg,maxViagens,maxStop){const scoreViagens=maxViagens>0?(dg.to
 function scoreLevel(s){if(s>=80)return{label:'A',cls:'score-a',desc:'Excelente'};if(s>=60)return{label:'B',cls:'score-b',desc:'Bom'};if(s>=40)return{label:'C',cls:'score-c',desc:'Regular'};return{label:'D',cls:'score-d',desc:'Necessita melhoria'};}
 function polarPoint(cx,cy,r,angleDeg){const a=(angleDeg-90)*Math.PI/180;return{x:cx+r*Math.cos(a),y:cy+r*Math.sin(a)};}
 function describeDonutSlice(cx,cy,rOuter,rInner,startAngle,endAngle){const startOuter=polarPoint(cx,cy,rOuter,endAngle),endOuter=polarPoint(cx,cy,rOuter,startAngle);const startInner=polarPoint(cx,cy,rInner,startAngle),endInner=polarPoint(cx,cy,rInner,endAngle);const largeArc=(endAngle-startAngle)>180?1:0;return['M',startOuter.x,startOuter.y,'A',rOuter,rOuter,0,largeArc,0,endOuter.x,endOuter.y,'L',startInner.x,startInner.y,'A',rInner,rInner,0,largeArc,1,endInner.x,endInner.y,'Z'].join(' ');}
-function renderRouteDonut(filtered){const cx=110,cy=110,rOuter=98,rInner=58;const counts={};let totalQty=0;filtered.forEach(function(d){if(!counts[d.route])counts[d.route]=0;counts[d.route]+=d.qty;totalQty+=d.qty;});const allRoutes=ROTAS_PDF.filter(function(r){return counts[r]>0;});const visibleRoutes=allRoutes.filter(function(r){return!donutHidden[r];});const visibleTotal=visibleRoutes.reduce(function(a,r){return a+counts[r];},0);const svg=document.getElementById('routeDonut');document.getElementById('donutCenterVal').textContent=totalQty;document.getElementById('chart-badge').textContent=allRoutes.length+' rotas activas';if(!allRoutes.length||visibleTotal===0){svg.innerHTML='<circle cx="110" cy="110" r="98" fill="none" stroke="#2a2f3a" stroke-width="34"/><text x="110" y="115" text-anchor="middle" fill="#6b7280" font-size="13" font-family="DM Sans,sans-serif">Sem dados</text>';document.getElementById('routeLegend').innerHTML='<div class="empty" style="padding:10px 0">Sem viagens registadas para o período seleccionado.</div>';return;}let startAngle=0;let paths='';visibleRoutes.forEach(function(route){const colorIdx=allRoutes.indexOf(route);const color=ROUTE_COLORS[colorIdx%ROUTE_COLORS.length];const sweep=(counts[route]/visibleTotal)*360;const endAngle=startAngle+sweep;const gapDeg=visibleRoutes.length>1?1.2:0;const a0=startAngle+gapDeg/2,a1=Math.max(a0,endAngle-gapDeg/2);paths+='<path d="'+describeDonutSlice(cx,cy,rOuter,rInner,a0,a1)+'" fill="'+color+'" opacity="0.95"><title>'+route+': '+counts[route]+' viagens</title></path>';startAngle=endAngle;});svg.innerHTML=paths;const legend=document.getElementById('routeLegend');legend.innerHTML=allRoutes.map(function(route,i){const color=ROUTE_COLORS[i%ROUTE_COLORS.length];const pct=totalQty>0?Math.round((counts[route]/totalQty)*100):0;const hidden=!!donutHidden[route];return'<div class="legend-item'+(hidden?' dimmed':'')+'" onclick="toggleDonutRoute(\''+route.replace(/'/g,"\\'")+'\')"><span class="legend-dot" style="background:'+color+'"></span><span class="legend-route">'+route+'</span><span class="legend-qty">'+counts[route]+' viag.</span><span class="legend-pct">'+pct+'%</span></div>';}).join('');}
+function renderRouteDonut(filtered){
+const counts={};let totalQty=0;
+filtered.forEach(function(d){counts[d.route]=(counts[d.route]||0)+d.qty;totalQty+=d.qty;});
+const allRoutes=ROTAS_PDF.filter(function(r){return counts[r]>0;});
+document.getElementById('donutCenterVal').textContent=totalQty;
+document.getElementById('chart-badge').textContent=allRoutes.length+' rotas activas';
+const el=document.getElementById('routeLegend');
+if(!allRoutes.length){el.innerHTML='<div class="empty" style="padding:10px 0">Sem viagens registadas para o período seleccionado.</div>';return;}
+const sorted=allRoutes.slice().sort(function(a,b){return counts[b]-counts[a];});
+const top=sorted.slice(0,6),rest=sorted.slice(6);
+const restQty=rest.reduce(function(a,r){return a+counts[r];},0);
+const max=Math.max(counts[top[0]],restQty)||1;
+function pctTxt(q){const p=totalQty>0?(q/totalQty)*100:0;return(p>0&&p<1)?'<1%':Math.round(p)+'%';}
+function row(name,qty,color,hidden,onclick,title){
+return'<div class="bar-row'+(hidden?' dimmed':'')+'"'+(onclick?' onclick="'+onclick+'"':'')+(title?' title="'+title+'"':'')+'><span class="bar-name">'+name+'</span><div class="bar-track"><div class="bar-fill" style="width:'+Math.max(2,Math.round(qty/max*100))+'%;background:'+color+'"></div></div><span class="legend-qty">'+qty+' viag.</span><span class="legend-pct">'+pctTxt(qty)+'</span></div>';}
+let html=top.map(function(route){
+const color=ROUTE_COLORS[allRoutes.indexOf(route)%ROUTE_COLORS.length];
+return row(route,counts[route],color,!!donutHidden[route],'toggleDonutRoute(\''+route.replace(/'/g,"\\'")+'\')');
+}).join('');
+if(rest.length)html+=row('Outras ('+rest.length+')',restQty,'#6b7280',false,'',rest.map(function(r){return r+': '+counts[r];}).join(' | '));
+el.innerHTML=html;}
 function toggleDonutRoute(route){donutHidden[route]=!donutHidden[route];renderRouteDonut(getFiltered());}
+function toggleRotasPanel(){var b=document.getElementById('rotasBody'),open=b.style.display==='none';b.style.display=open?'':'none';document.getElementById('rotasCaret').textContent=open?'▾':'▸';try{localStorage.setItem('HM_UI_ROTAS_COLAPSADO',open?'0':'1');}catch(e){}}
+(function(){try{if(localStorage.getItem('HM_UI_ROTAS_COLAPSADO')==='1')toggleRotasPanel();}catch(e){}})();
 let dashPage=1,dashPageSize=parseInt((function(){try{return localStorage.getItem('HM_DASH_PAGESIZE');}catch(e){return null;}})(),10)||50;
 function dashAplicar(){dashPage=1;updateUI();}
 function dashPgRender(total,pages){
