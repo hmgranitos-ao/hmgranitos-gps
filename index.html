@@ -160,6 +160,8 @@ tbody tr:last-child td{border-bottom:none}
 .toast{position:fixed;bottom:28px;right:28px;background:var(--surface);border:1px solid var(--success);color:var(--success);padding:12px 18px;border-radius:10px;font-size:13px;font-weight:500;transform:translateY(80px);opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);z-index:999;pointer-events:none}
 .toast.show{transform:translateY(0);opacity:1}.toast.error{border-color:var(--danger);color:var(--danger)}.toast.warning{border-color:var(--warning);color:var(--warning)}
 .estado-bars{display:flex;gap:3px;align-items:center;margin-top:4px}.estado-bar-seg{height:5px;border-radius:3px}
+.mec-done{opacity:.72}
+.mec-done td:first-child{box-shadow:inset 3px 0 0 #22c55e}
 .chart-row{display:grid;grid-template-columns:300px 1fr;gap:24px;align-items:center}
 .donut-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
 .donut-center-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
@@ -747,6 +749,16 @@ tbody tr:last-child td{border-bottom:none}
     <div class="modal-sub">Todas as intervenções, com a avaria, o km e os km rodados entre avarias.</div>
     <div class="mh-bar"><input type="text" id="mecHistTruck" list="mecTruckL" placeholder="Matrícula…" style="text-transform:uppercase"><button type="button" class="btn btn-primary" onclick="mecHistImprimir()">🖨️ Imprimir / PDF</button></div>
     <div id="mecHistBody"></div>
+  </div>
+</div>
+<div class="modal-overlay" id="mecSaidaModal">
+  <div class="modal">
+    <button class="modal-close" onclick="mecSaidaFechar()">&#215;</button>
+    <div class="modal-title">Marcar como Reparado</div>
+    <div class="modal-sub" id="ms-sub">—</div>
+    <div class="modal-field"><label>Data de saída</label><input type="date" id="ms-data"></div>
+    <div class="modal-field"><label>Hora de saída (aproximada)</label><input type="time" id="ms-hora"></div>
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-primary" onclick="mecSaidaConfirmar()">✔ Confirmar</button><button class="btn btn-outline" onclick="mecSaidaFechar()">Cancelar</button></div>
   </div>
 </div>
 <div class="modal-overlay" id="mecEditModal">
@@ -1431,6 +1443,36 @@ function mecPagBar(total,pages){
     '<button data-page="'+(mecPage+1)+'"'+(mecPage>=pages?' disabled':'')+'>›</button>'+
     '<select data-pagesize>'+[25,50,100,200].map(function(n){return '<option value="'+n+'"'+(n===mecPageSize?' selected':'')+'>'+n+' / página</option>';}).join('')+'</select></div>';
 }
+let mecSaidaId=null;
+function mecEstadoCell(r){
+  const b=function(a,t,c){return '<button class="btn btn-outline" style="padding:3px 7px;font-size:10px;margin:2px 3px 0 0'+(c||'')+'" data-action="'+a+'" data-id="'+r.id+'">'+t+'</button>';};
+  const ok=';color:#4ade80;border-color:rgba(34,197,94,.4)';
+  if(r.estado==='REPARADO')return '<span class="badge-conc">✔ Reparado</span> '+b('reabrir','↺ Reabrir');
+  if(r.estado==='AGUARDA_PECAS')return '<span class="badge-inter">Aguarda Peças</span><br>'+b('emrep','▶ Em reparação')+b('sair','✔ Reparado',ok);
+  return '<span class="badge-incomp">Em Reparação</span><br>'+b('aguarda','⏸ Aguarda peças')+b('sair','✔ Reparado',ok);
+}
+function mecSaidaAbrir(id){
+  const r=getOficinaDB().find(function(x){return x.id===id;});if(!r)return;
+  mecSaidaId=id;const n=new Date(),p=function(v){return String(v).padStart(2,'0');};
+  document.getElementById('ms-sub').textContent=r.truck+' · entrada '+fmtDate(r.dataEntrada)+' '+(r.horaEntrada||'');
+  document.getElementById('ms-data').value=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate());
+  document.getElementById('ms-hora').value=p(n.getHours())+':'+p(n.getMinutes());
+  document.getElementById('mecSaidaModal').classList.add('open');
+}
+function mecSaidaFechar(){document.getElementById('mecSaidaModal').classList.remove('open');mecSaidaId=null;}
+function mecSaidaConfirmar(){
+  const oficina=getOficinaDB();const r=oficina.find(function(x){return x.id===mecSaidaId;});if(!r)return;
+  const d=document.getElementById('ms-data').value,h=document.getElementById('ms-hora').value||'00:00';
+  if(!d){showToast('Indica a data de saída.','error');return;}
+  if(new Date(d+'T'+h)<new Date(r.dataEntrada+'T'+(r.horaEntrada||'00:00'))){showToast('A saída não pode ser antes da entrada.','error');return;}
+  r.estado='REPARADO';r.dataSaida=d;r.horaSaida=h;r.autoSaida=false;
+  saveOficinaDB(oficina);mecSaidaFechar();renderMecanica();showToast('Registo marcado como reparado.');
+}
+function mecReabrir(id){
+  const r=getOficinaDB().find(function(x){return x.id===id;});if(!r)return;
+  if(!confirm('Reabrir este registo vai apagar a saída de '+fmtDate(r.dataSaida)+' '+(r.horaSaida||'')+'. Continuar?'))return;
+  mecUpdateEstado(id,'EM_REPARACAO');
+}
 function renderMecanica(){
   populateMecSelects();
   const all=getOficinaDB(),filtered=getMecFiltered();
@@ -1450,7 +1492,7 @@ function renderMecanica(){
         '<option value="EM_REPARACAO"'+(r.estado==='EM_REPARACAO'?' selected':'')+'>Em Reparação</option>'+
         '<option value="AGUARDA_PECAS"'+(r.estado==='AGUARDA_PECAS'?' selected':'')+'>Aguarda Peças</option>'+
         '<option value="REPARADO"'+(r.estado==='REPARADO'?' selected':'')+'>Reparado</option></select>';
-      return '<tr>'+
+      return '<tr'+(r.estado==='REPARADO'?' class="mec-done"':'')+'>'+
         '<td style="white-space:nowrap;font-size:11px">'+(r.folhaNo?r.folhaNo+' <button class="btn btn-outline" style="padding:2px 6px" data-action="print" data-id="'+r.id+'" title="Reimprimir">🖨️</button>':'—')+'</td>'+
         '<td><span class="truck-pill">'+r.truck+'</span>'+(r.veiculo==='REBOQUE'?' <span style="font-size:9px;color:#93c5fd">reboque</span>':'')+'</td>'+
         '<td style="font-size:11px;color:var(--muted2)">'+(r.brand||'—')+'</td>'+
@@ -1460,7 +1502,7 @@ function renderMecanica(){
         '<td style="font-family:\'DM Mono\',monospace;font-size:11px">'+(r.dataSaida?fmtDate(r.dataSaida)+' '+(r.horaSaida||''):'—')+(r.autoSaida?' <span style="color:#93c5fd;font-size:9px">(auto)</span>':'')+'</td>'+
         '<td style="font-family:\'DM Mono\',monospace;font-size:11px;color:var(--muted2)">'+(dur||'—')+'</td>'+
         '<td style="font-size:11px">'+(r.peca||'—')+'</td>'+
-        '<td>'+(r.estado==='TRIAGEM'?'Triagem <button class="btn btn-primary" style="padding:4px 8px;font-size:11px" data-action="receber" data-id="'+r.id+'">Receber</button>':estadoSelect)+'</td>'+
+        '<td>'+(r.estado==='TRIAGEM'?'Triagem <button class="btn btn-primary" style="padding:4px 8px;font-size:11px" data-action="receber" data-id="'+r.id+'">Receber</button>':mecEstadoCell(r))+'</td>'+
         '<td style="font-size:11px;color:var(--muted2)">'+(r.obs||'—')+'</td>'+
         '<td style="white-space:nowrap"><button class="btn btn-outline" style="padding:4px 8px;font-size:11px;margin-right:4px" data-action="hist" data-id="'+r.id+'" title="Histórico desta viatura">📋</button><button class="btn btn-outline" style="padding:4px 8px;font-size:11px;margin-right:4px" data-action="edit" data-id="'+r.id+'">✎ Editar</button><button class="btn btn-outline" style="padding:4px 8px;font-size:11px" data-action="remove" data-id="'+r.id+'">✕</button></td>'+
         '</tr>';
@@ -1482,6 +1524,10 @@ function renderMecanica(){
     else if(action==='edit')openMecEditModal(id);
     else if(action==='remove')mecRemover(id);
     else if(action==='receber')mecReceber(id);
+    else if(action==='sair')mecSaidaAbrir(id);
+    else if(action==='reabrir')mecReabrir(id);
+    else if(action==='aguarda')mecUpdateEstado(id,'AGUARDA_PECAS');
+    else if(action==='emrep')mecUpdateEstado(id,'EM_REPARACAO');
     else if(action==='print'){const r=getOficinaDB().find(function(x){return x.id===id;});if(r)mecImprimir(r,window.open('','_blank'));}
   });
   wrap.addEventListener('change',function(e){
