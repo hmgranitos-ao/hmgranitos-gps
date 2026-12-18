@@ -231,6 +231,18 @@ tbody tr:last-child td{border-bottom:none}
 .mec-pg button.on{background:var(--accent);color:#0d0f12;border-color:var(--accent);font-weight:700}
 .mec-pg select{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;color:var(--text)}
 @media(max-width:900px){.mec-kp{grid-template-columns:repeat(2,1fr)}}
+.mec-chk{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);cursor:pointer}.mec-chk input{width:16px;height:16px;accent-color:var(--accent)}
+.mh-bar{display:flex;gap:10px;margin-bottom:6px}.mh-bar input{flex:1;max-width:260px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none}.mh-bar input:focus{border-color:var(--accent)}
+.mh-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.mh-sum div{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px}
+.mh-sum span{display:block;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:2px}
+.mh-sum b{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:20px;letter-spacing:1px}
+.mh-call{background:rgba(232,197,71,.07);border:1px solid rgba(232,197,71,.3);border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.7;margin-bottom:14px}
+.mh-t{width:100%;border-collapse:collapse;font-size:12px}
+.mh-t th{text-align:left;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:2px solid var(--border);white-space:nowrap}
+.mh-t td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+.mh-t tr.last td{background:rgba(232,197,71,.06)}
+.mh-t small,.mh-est,.mh-lk,.mh-foot{color:var(--muted)}.mh-lk{font-size:11px}.mh-foot{font-size:11px;margin-top:12px}
 </style>
 </head>
 <body>
@@ -476,6 +488,18 @@ tbody tr:last-child td{border-bottom:none}
         <div class="mec-hint" id="mecKmHint"></div>
         <div class="mec-last" id="mecLast" style="display:none"></div>
       </div>
+      <div class="mec-sec">
+        <div class="mec-sec-t"><span>3</span>Reboque / trela <small style="font-family:'DM Sans',sans-serif;font-size:11px;letter-spacing:0;color:var(--muted)">opcional — sai na mesma folha</small></div>
+        <label class="mec-chk"><input type="checkbox" id="mecTemReb"> O reboque / trela também tem avaria</label>
+        <div id="mecRebBox" style="display:none;margin-top:14px">
+          <div class="mec-grid3">
+            <div class="form-group"><label>Matrícula do reboque</label><input type="text" id="mecReb" list="mecTruckL" placeholder="Ex: LD-45-67-CD" style="text-transform:uppercase"></div>
+            <div class="form-group"><label>Categoria</label><select id="mecRebCat"><option value="">—</option><option>Mecânica</option><option>Eléctrica</option><option>Electrónica</option><option>Mista</option></select></div>
+          </div>
+          <div class="form-group" style="margin-top:12px"><label>Descrição da avaria do reboque <small id="mecRebCount">0/300</small></label><textarea id="mecRebAvaria" rows="2" maxlength="300" placeholder="Descreva a avaria do reboque…"></textarea></div>
+          <div class="mec-last" id="mecLastReb" style="display:none"></div>
+        </div>
+      </div>
       <details class="mec-more">
         <summary>Mais detalhes (estado, peça pedida, saída, observações)</summary>
         <div class="mec-grid3" style="margin-top:12px">
@@ -509,6 +533,7 @@ tbody tr:last-child td{border-bottom:none}
     <button class="btn btn-outline" onclick="mecAplicar()">Aplicar</button>
     <button class="btn btn-outline" onclick="limparFiltrosMec()">Limpar</button>
     <span style="flex:1"></span>
+    <button class="btn btn-primary" onclick="mecHistAbrir()">📋 Histórico da viatura</button>
     <span class="export-bar-label">↓ Exportar:</span>
     <button class="btn btn-outline" onclick="exportPDF_mecanica()">↓ PDF Oficina</button>
     <button class="btn btn-outline" onclick="exportExcel_mecanica()">↓ Excel Oficina</button>
@@ -704,6 +729,15 @@ tbody tr:last-child td{border-bottom:none}
     <div class="modal-sub">Confira os dados e a última intervenção desta viatura.</div>
     <div id="mecConfBody"></div>
     <div class="btn-group"><button type="button" id="mecConfOk" class="btn btn-primary" onclick="mecConfEmitir()">🖨️ Confirmar e imprimir</button><button type="button" class="btn btn-outline" onclick="mecConfFechar()">Voltar e corrigir</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="mecHist">
+  <div class="modal" style="max-width:1150px">
+    <button class="modal-close" onclick="mecHistFechar()">&#215;</button>
+    <div class="modal-title">Histórico da viatura</div>
+    <div class="modal-sub">Todas as intervenções, com a avaria, o km e os km rodados entre avarias.</div>
+    <div class="mh-bar"><input type="text" id="mecHistTruck" list="mecTruckL" placeholder="Matrícula…" style="text-transform:uppercase"><button type="button" class="btn btn-primary" onclick="mecHistImprimir()">🖨️ Imprimir / PDF</button></div>
+    <div id="mecHistBody"></div>
   </div>
 </div>
 <div class="modal-overlay" id="mecEditModal">
@@ -920,13 +954,13 @@ function mecAgo(d){
   return 'há '+(dias/365.25).toFixed(1).replace('.',',')+' anos';
 }
 function mecNum(n){return Number(n).toLocaleString('pt-PT');}
-function mecLastHtml(truck,kmAtual){
+function mecLastHtml(truck,kmAtual,semKm){
   const h=mecHistorico(truck);
   if(!h.last)return '';
   const l=h.last,x=function(v){return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');};
   let s='<b>Última intervenção:</b> '+fmtDate(l.dataEntrada)+' <span class="muted">('+mecAgo(l.dataEntrada)+')</span>';
   if(l.avaria)s+='<br>Avaria: '+x(l.avaria.length>110?l.avaria.slice(0,110)+'…':l.avaria);
-  if(h.kmRef){
+  if(semKm){}else if(h.kmRef){
     const k=parseInt(h.kmRef.km,10);
     s+='<br>Km nessa altura: <b>'+mecNum(k)+'</b>'+(h.kmRef!==l?' <span class="muted">(último km registado, '+fmtDate(h.kmRef.dataEntrada)+')</span>':'');
     if(kmAtual>0)s+='<br>Rodou desde então: <b>'+mecNum(kmAtual-k)+' km</b>';
@@ -961,6 +995,8 @@ function mecFormReset(){
   mecEl('mecAvCount').textContent='0/300';
   mecHint('mecAutoHint','');mecHint('mecKmHint','');mecEl('mecKm').classList.remove('bad');
   mecEl('mecLast').style.display='none';
+  mecEl('mecRebBox').style.display='none';mecEl('mecLastReb').style.display='none';mecEl('mecRebCount').textContent='0/300';
+  ['mecReb','mecRebAvaria'].forEach(function(i){mecEl(i).style.borderColor='';});
   populateMecSelects();mecFillLists();
 }
 function mecSetCat(c){
@@ -974,13 +1010,21 @@ function mecValidate(paraFolha){
   if(paraFolha&&!norm(mecEl('mecDriver').value)){erros.push('Indique o motorista.');mecEl('mecDriver').style.borderColor='var(--danger)';}
   if(!mecEl('mecAvaria').value.trim()){erros.push('Descreva a avaria.');mecEl('mecAvaria').style.borderColor='var(--danger)';}
   if(!mecEl('mecDataEntrada').value||!mecEl('mecHoraEntrada').value)erros.push('Indique data e hora de entrada.');
+  if(mecEl('mecTemReb').checked){
+    ['mecReb','mecRebAvaria'].forEach(function(i){mecEl(i).style.borderColor='';});
+    const rb=norm(mecEl('mecReb').value);
+    if(!rb){erros.push('Indique a matrícula do reboque.');mecEl('mecReb').style.borderColor='var(--danger)';}
+    else if(rb===norm(mecEl('mecTruck').value)){erros.push('A matrícula do reboque é igual à do cavalo.');mecEl('mecReb').style.borderColor='var(--danger)';}
+    if(!mecEl('mecRebAvaria').value.trim()){erros.push('Descreva a avaria do reboque.');mecEl('mecRebAvaria').style.borderColor='var(--danger)';}
+  }
   if(!mecCheckKm())erros.push('Km inferiores ao último registo desta viatura.');
   return erros;
 }
 function mecLerForm(){
   const v=function(i){return mecEl(i).value.trim();};
   return {truck:norm(v('mecTruck')),brand:v('mecBrand'),driver:norm(v('mecDriver')),avaria:v('mecAvaria'),obs:v('mecObs'),km:v('mecKm'),categoria:v('mecCat'),
-    dataEntrada:v('mecDataEntrada'),horaEntrada:v('mecHoraEntrada')};
+    dataEntrada:v('mecDataEntrada'),horaEntrada:v('mecHoraEntrada'),
+    temReb:mecEl('mecTemReb').checked,reb:norm(v('mecReb')),rebAvaria:v('mecRebAvaria'),rebCat:v('mecRebCat')};
 }
 /* eventos */
 (function(){
@@ -1003,20 +1047,40 @@ function mecLerForm(){
     a.dispatchEvent(new Event('input'));if(!mecEl('mecCat').value)mecSetCat(it[1]);
   });
   mecEl('mecLimpar').addEventListener('click',mecFormReset);
+  const cb=mecEl('mecTemReb'),rb=mecEl('mecReb'),ra=mecEl('mecRebAvaria');
+  cb.addEventListener('change',function(){mecEl('mecRebBox').style.display=cb.checked?'':'none';if(cb.checked)rb.focus();});
+  rb.addEventListener('focus',mecFillLists);rb.addEventListener('input',mecRefreshLastReb);rb.addEventListener('change',mecRefreshLastReb);
+  ra.addEventListener('input',function(){mecEl('mecRebCount').textContent=ra.value.length+'/300';ra.style.borderColor='';});
   mecFillLists();
 })();
+/* registos: 1 registo por veículo (cavalo + reboque ligados pelo mesmo n.º de folha) */
+function mecRegistos(f,extra){
+  const nid=function(){return Date.now()+'_'+Math.random().toString(36).slice(2,8);};
+  const cav=Object.assign({id:nid(),truck:f.truck,brand:f.brand,driver:f.driver,avaria:f.avaria,obs:f.obs,km:f.km,categoria:f.categoria,dataEntrada:f.dataEntrada,horaEntrada:f.horaEntrada,veiculo:'CAVALO'},extra);
+  const out=[cav];
+  if(f.temReb){
+    const vr=mecFindViatura(f.reb);
+    out.push(Object.assign({id:nid(),truck:f.reb,brand:(vr&&vr.marca)||'',driver:f.driver,avaria:f.rebAvaria,obs:'',km:'',categoria:f.rebCat,dataEntrada:f.dataEntrada,horaEntrada:f.horaEntrada,veiculo:'REBOQUE',cavalo:f.truck},extra));
+    cav.reboque=f.reb;
+  }
+  return out;
+}
+function mecRefreshLastReb(){
+  const box=mecEl('mecLastReb'),html=mecLastHtml(mecEl('mecReb').value,0,true);
+  if(html){box.innerHTML=html;box.style.display='';}else{box.style.display='none';box.innerHTML='';}
+}
 /* registar sem folha */
 document.getElementById('mecForm').addEventListener('submit',function(e){
   e.preventDefault();
   const er=mecValidate(false);if(er.length){showToast(er[0],'error');return;}
   const f=mecLerForm(),dataSaida=mecEl('mecDataSaida').value,horaSaida=mecEl('mecHoraSaida').value;
-  const entry=Object.assign({id:Date.now()+'_'+Math.random().toString(36).slice(2,8)},f,{
-    dataSaida:dataSaida,horaSaida:horaSaida,estado:mecEl('mecEstado').value||'EM_REPARACAO',peca:mecEl('mecPeca').value||'',autoSaida:false});
-  if(dataSaida||horaSaida){entry.dataSaida=dataSaida||entry.dataEntrada;entry.horaSaida=horaSaida||entry.horaEntrada;entry.estado='REPARADO';}
-  else if(entry.estado==='REPARADO'){entry.dataSaida=entry.dataEntrada;entry.horaSaida=entry.horaEntrada;}
-  const oficina=getOficinaDB();oficina.push(entry);saveOficinaDB(oficina);
+  const extra={dataSaida:dataSaida,horaSaida:horaSaida,estado:mecEl('mecEstado').value||'EM_REPARACAO',peca:mecEl('mecPeca').value||'',autoSaida:false};
+  if(dataSaida||horaSaida){extra.dataSaida=dataSaida||f.dataEntrada;extra.horaSaida=horaSaida||f.horaEntrada;extra.estado='REPARADO';}
+  else if(extra.estado==='REPARADO'){extra.dataSaida=f.dataEntrada;extra.horaSaida=f.horaEntrada;}
+  const regs=mecRegistos(f,extra);if(regs[1])regs[1].peca='';
+  const o=getOficinaDB();regs.forEach(function(r){o.push(r);});saveOficinaDB(o);
   mecFormReset();renderMecanica();
-  showToast('Viatura '+entry.truck+' registada na oficina.');
+  showToast('Registado na oficina: '+regs.map(function(r){return r.truck;}).join(' + ')+'.');
 });
 function mecUpdateEstado(id,novoEstado){
   const oficina=getOficinaDB();
@@ -1045,24 +1109,33 @@ function mecRemover(id){
 function mecReceber(id){
   const o=getOficinaDB(),r=o.find(function(x){return x.id===id;});
   if(!r||r.estado!=='TRIAGEM')return;
-  const n=new Date();
-  r.estado='EM_REPARACAO';
-  r.dataEntrada=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
-  r.horaEntrada=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
-  saveOficinaDB(o);renderMecanica();showToast('Folha recebida: '+r.truck);
+  const n=new Date(),d=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'),
+        h=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  /* a mesma folha pode ter cavalo + reboque: recebem-se juntos */
+  const grupo=o.filter(function(x){return x.estado==='TRIAGEM'&&(x.id===id||(r.folhaNo&&x.folhaNo===r.folhaNo));});
+  grupo.forEach(function(x){x.estado='EM_REPARACAO';x.dataEntrada=d;x.horaEntrada=h;});
+  saveOficinaDB(o);renderMecanica();showToast('Folha recebida: '+grupo.map(function(x){return x.truck;}).join(' + '));
 }
 function mecImprimir(r,w){
   if(!w){showToast('O navegador bloqueou a janela de impressão. Permita pop-ups e use 🖨️ na tabela.','error');return;}
   const x=function(v){return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');};
-  const d=String(r.emitidaData||r.dataEntrada||'').split('-').reverse().join('/');
+  const todos=r.folhaNo?getOficinaDB().filter(function(q){return q.folhaNo===r.folhaNo;}):[];
+  if(!todos.some(function(q){return q.id===r.id;}))todos.push(r);
+  const cav=todos.find(function(q){return q.veiculo!=='REBOQUE';})||r,reb=todos.find(function(q){return q.veiculo==='REBOQUE'&&q.id!==cav.id;})||null;
+  const d=String(cav.emitidaData||cav.dataEntrada||'').split('-').reverse().join('/');
+  const cats=function(c){return ['Mecânica','Eléctrica','Electrónica','Mista'].map(function(k){return (c===k?'☒ ':'☐ ')+k;}).join('&emsp;&emsp;&emsp;');};
+  const desc=reb
+    ?'<h3>AVARIA DO CAVALO — '+x(cav.truck)+'</h3><p class="cats">'+cats(cav.categoria)+'</p><p class="desc s">'+x(cav.avaria)+(cav.obs?'<br>'+x(cav.obs):'')+'</p>'+
+     '<h3>AVARIA DO REBOQUE — '+x(reb.truck)+'</h3><p class="cats">'+cats(reb.categoria)+'</p><p class="desc s">'+x(reb.avaria)+'</p>'
+    :'<h3>TIPO DE AVARIA / CATEGORIA</h3><p>'+cats(cav.categoria)+'</p>'+
+     '<h3>DESCRIÇÃO DA AVARIA (RELATADA PELO CLIENTE)</h3><p class="desc">'+x(cav.avaria)+(cav.obs?'<br>'+x(cav.obs):'')+'</p>';
   const via=function(nome){return '<section><header><div><img class="logo" src="'+HM_LOGO+'" alt="HMGRANITOS"><br><i>Departamento de Transportes GPS</i><br>Folha de Obra — Mecânica &amp; Elétrica Auto</div>'+
-    '<div class="r"><b>N.º de Obra: '+x(r.folhaNo)+'</b><br>Data: '+d+'<br>Hora Entrada: '+x(r.emitidaHora||r.horaEntrada)+'<br><b>'+nome+'</b></div></header>'+
-    '<h3>DADOS DO VEÍCULO</h3><table><tr><th>Matrícula / Máquina</th><th>Marca</th><th>Modelo / Trailer</th><th>Outros</th></tr><tr><td>'+x(r.truck)+'</td><td>'+x(r.brand)+'</td><td></td><td></td></tr>'+
-    '<tr><th colspan="2">Km Actuais / Odómetro</th><th colspan="2">Motorista</th></tr><tr><td colspan="2">'+x(r.km)+'</td><td colspan="2">'+x(r.driver)+'</td></tr></table>'+
-    '<h3>TIPO DE AVARIA / CATEGORIA</h3><p>'+['Mecânica','Eléctrica','Electrónica','Mista'].map(function(c){return (r.categoria===c?'☒ ':'☐ ')+c;}).join('&emsp;&emsp;&emsp;')+'</p>'+
-    '<h3>DESCRIÇÃO DA AVARIA (RELATADA PELO CLIENTE)</h3><p class="desc">'+x(r.avaria)+(r.obs?'<br>'+x(r.obs):'')+'</p>'+
-    '<footer><div>Assinatura do Técnico / Chefe de Oficina<br><br>Nome:</div><div>Assinatura do Solicitante<br><br>Nome: '+x(r.driver)+'</div></footer></section>';};
-  w.document.write('<!doctype html><meta charset="utf-8"><title>'+x(r.folhaNo)+'</title><style>@page{size:A4;margin:0}body{margin:0;font:10pt Arial}section{box-sizing:border-box;height:148mm;padding:7mm 10mm;overflow:hidden}section+section{border-top:1px dashed #000}header,footer{display:flex;justify-content:space-between}.logo{height:13mm;display:block;margin-bottom:1.5mm}.r{text-align:right}h3{font-size:9pt;margin:2mm 0 1mm;border:1px solid #000;padding:1mm 2mm}table{width:100%;text-align:left;table-layout:fixed}td{height:6mm;font-size:12pt}p{margin:1mm 2mm}.desc{height:30mm;overflow:hidden;font-size:12pt}footer div{width:45%;border-top:1px solid #000;text-align:center;padding-top:1mm}</style>'+via('Via Oficina')+via('Via Registo'));
+    '<div class="r"><b>N.º de Obra: '+x(cav.folhaNo)+'</b><br>Data: '+d+'<br>Hora Entrada: '+x(cav.emitidaHora||cav.horaEntrada)+'<br><b>'+nome+'</b></div></header>'+
+    '<h3>DADOS DO VEÍCULO</h3><table><tr><th>Matrícula / Máquina</th><th>Marca</th><th>'+(reb?'Reboque / Trailer':'Modelo / Trailer')+'</th><th>Outros</th></tr><tr><td>'+x(cav.truck)+'</td><td>'+x(cav.brand)+'</td><td>'+(reb?x(reb.truck)+(reb.brand?' ('+x(reb.brand)+')':''):'')+'</td><td></td></tr>'+
+    '<tr><th colspan="2">Km Actuais / Odómetro</th><th colspan="2">Motorista</th></tr><tr><td colspan="2">'+x(cav.km)+'</td><td colspan="2">'+x(cav.driver)+'</td></tr></table>'+
+    desc+
+    '<footer><div>Assinatura do Técnico / Chefe de Oficina<br><br>Nome:</div><div>Assinatura do Solicitante<br><br>Nome: '+x(cav.driver)+'</div></footer></section>';};
+  w.document.write('<!doctype html><meta charset="utf-8"><title>'+x(cav.folhaNo)+'</title><style>@page{size:A4;margin:0}body{margin:0;font:10pt Arial}section{box-sizing:border-box;height:148mm;padding:7mm 10mm;overflow:hidden}section+section{border-top:1px dashed #000}header,footer{display:flex;justify-content:space-between}.logo{height:13mm;display:block;margin-bottom:1.5mm}.r{text-align:right}h3{font-size:9pt;margin:2mm 0 1mm;border:1px solid #000;padding:1mm 2mm}table{width:100%;text-align:left;table-layout:fixed}td{height:6mm;font-size:12pt}p{margin:1mm 2mm}.desc{height:30mm;overflow:hidden;font-size:12pt}.cats{font-size:9pt}.desc.s{height:15mm;font-size:10.5pt}footer div{width:45%;border-top:1px solid #000;text-align:center;padding-top:1mm}</style>'+via('Via Oficina')+via('Via Registo'));
   w.document.close();w.focus();
   const imgs=[].slice.call(w.document.images).map(function(i){return i.decode?i.decode().catch(function(){}):Promise.resolve();});
   Promise.all(imgs).then(function(){setTimeout(function(){w.print();},200);});
@@ -1070,16 +1143,18 @@ function mecImprimir(r,w){
 /* emitir folha: validação -> resumo + última intervenção -> confirmar */
 document.getElementById('mecEmitir').addEventListener('click',function(){
   const er=mecValidate(true);if(er.length){showToast(er[0],'error');return;}
-  if(mecEl('mecAvaria').value.trim().length>300){showToast('Descrição demasiado longa para a folha (máx. 300).','error');return;}
   const f=mecLerForm(),x=function(v){return String(v||'—').replace(/&/g,'&amp;').replace(/</g,'&lt;');};
   const km=parseInt(f.km,10)||0,last=mecLastHtml(f.truck,km);
-  mecEl('mecConfBody').innerHTML=
-    '<div class="mec-sum"><div><span>Matrícula</span><b>'+x(f.truck)+'</b></div><div><span>Marca</span><b>'+x(f.brand)+'</b></div>'+
+  let h='<div class="mec-sum"><div><span>Cavalo / viatura</span><b>'+x(f.truck)+'</b></div><div><span>Marca</span><b>'+x(f.brand)+'</b></div>'+
     '<div><span>Motorista</span><b>'+x(f.driver)+'</b></div><div><span>Km actuais</span><b>'+(km?mecNum(km):'—')+'</b></div>'+
     '<div><span>Entrada</span><b>'+fmtDate(f.dataEntrada)+' '+x(f.horaEntrada)+'</b></div><div><span>Categoria</span><b>'+x(f.categoria)+'</b></div>'+
-    '<div class="w"><span>Avaria</span><b>'+x(f.avaria)+'</b></div></div>'+
-    (km?'':'<div class="mec-last warn">⚠ Km não indicados: a folha sai sem odómetro e não será possível calcular os km rodados na próxima intervenção.</div>')+
-    (last?'<div class="mec-last">'+last+'</div>':'<div class="mec-last"><span class="muted">Primeira intervenção registada para esta viatura.</span></div>');
+    '<div class="w"><span>Avaria</span><b>'+x(f.avaria)+'</b></div></div>';
+  if(f.temReb)h+='<div class="mec-sum" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)"><div><span>Reboque / trela</span><b>'+x(f.reb)+'</b></div><div><span>Categoria</span><b>'+x(f.rebCat)+'</b></div>'+
+    '<div class="w"><span>Avaria do reboque</span><b>'+x(f.rebAvaria)+'</b></div></div>';
+  if(!km)h+='<div class="mec-last warn">⚠ Km não indicados: a folha sai sem odómetro e não será possível calcular os km rodados na próxima intervenção.</div>';
+  h+=last?'<div class="mec-last"><span class="muted">CAVALO '+x(f.truck)+'</span><br>'+last+'</div>':'<div class="mec-last"><span class="muted">Primeira intervenção registada para o cavalo '+x(f.truck)+'.</span></div>';
+  if(f.temReb){const lr=mecLastHtml(f.reb,0,true);h+=lr?'<div class="mec-last"><span class="muted">REBOQUE '+x(f.reb)+'</span><br>'+lr+'</div>':'<div class="mec-last"><span class="muted">Primeira intervenção registada para o reboque '+x(f.reb)+'.</span></div>';}
+  mecEl('mecConfBody').innerHTML=h;
   mecEl('mecConfirm').classList.add('open');
 });
 function mecConfFechar(){mecEl('mecConfirm').classList.remove('open');}
@@ -1091,13 +1166,105 @@ async function mecConfEmitir(){
     const res=await HMSync.rpc('proxima_folha');
     if(res.error||!res.data)throw res.error||new Error('sem número');
     const f=mecLerForm(),n=new Date(),hora=f.horaEntrada||n.toTimeString().slice(0,5);
-    const r=Object.assign({id:Date.now()+'_'+Math.random().toString(36).slice(2,8),folhaNo:res.data},f,{horaEntrada:hora,emitidaData:f.dataEntrada,emitidaHora:hora,
-      dataSaida:'',horaSaida:'',estado:'TRIAGEM',peca:'',autoSaida:false});
-    const o=getOficinaDB();o.push(r);saveOficinaDB(o);
-    mecConfFechar();mecFormReset();renderMecanica();mecImprimir(r,w);
+    f.horaEntrada=hora;
+    const regs=mecRegistos(f,{folhaNo:res.data,emitidaData:f.dataEntrada,emitidaHora:hora,dataSaida:'',horaSaida:'',estado:'TRIAGEM',peca:'',autoSaida:false});
+    const o=getOficinaDB();regs.forEach(function(r){o.push(r);});saveOficinaDB(o);
+    mecConfFechar();mecFormReset();renderMecanica();mecImprimir(regs[0],w);
   }catch(e){if(w)w.close();showToast('Não foi possível obter o número. Verifique a internet e o login.','error');}
   finally{btn.disabled=false;}
 }
+/* ===== Histórico da viatura: avarias, km e km rodados entre avarias ===== */
+function mecEsc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function mecTripsKm(truck,de,ate){
+  truck=norm(truck);let s=0,n=0;
+  db.forEach(function(r){if(norm(r.truck)!==truck)return;const d=String(r.date||'');if(d>de&&d<=ate){s+=parseInt(r.km,10)||0;n++;}});
+  return {km:s,n:n};
+}
+function mecHistData(truck){
+  truck=norm(truck);
+  const rs=getOficinaDB().filter(function(r){return norm(r.truck)===truck&&r.estado!=='TRIAGEM';});
+  rs.sort(function(a,b){const ka=(a.dataEntrada||'')+(a.horaEntrada||''),kb=(b.dataEntrada||'')+(b.horaEntrada||'');return ka<kb?-1:ka>kb?1:0;});
+  let prev=null;
+  const rows=rs.map(function(r){
+    const km=parseInt(r.km,10)||0,pk=prev?(parseInt(prev.km,10)||0):0;
+    let rod=null,est=false;
+    if(prev){
+      if(km>0&&pk>0&&km>=pk)rod=km-pk;
+      else{const t=mecTripsKm(truck,prev.dataSaida||prev.dataEntrada||'',r.dataEntrada||'');if(t.n){rod=t.km;est=true;}}
+    }
+    const o={r:r,km:km,rod:rod,est:est,prev:prev};prev=r;return o;
+  });
+  return rows;
+}
+function mecHistHtml(truck,print){
+  const rows=mecHistData(truck);
+  if(!rows.length)return {html:'',n:0};
+  const n=rows.length,last=rows[n-1],first=rows[0];
+  const diasTot=rows.reduce(function(s,o){return s+mecDiasNaOficina(o.r);},0);
+  const known=rows.filter(function(o){return o.rod!=null;}),anyEst=known.some(function(o){return o.est;});
+  const avgKm=known.length?Math.round(known.reduce(function(s,o){return s+o.rod;},0)/known.length):null;
+  const d0=new Date(first.r.dataEntrada+'T00:00:00'),d1=new Date(last.r.dataEntrada+'T00:00:00');
+  const intervalo=n>1?Math.round((d1-d0)/86400000/(n-1)):null;
+  const kmsOdo=rows.filter(function(o){return o.km>0;});
+  const odoTot=kmsOdo.length>=2?kmsOdo[kmsOdo.length-1].km-kmsOdo[0].km:null;
+  const b=function(l,v){return '<div><span>'+l+'</span><b>'+v+'</b></div>';};
+  let h='<div class="mh-sum">'+b('Intervenções',n)+b('Dias parada (total)',mecDurTxt(diasTot).replace(' dias',' d'))+
+    b('Primeira entrada',fmtDate(first.r.dataEntrada))+b('Última entrada',fmtDate(last.r.dataEntrada))+
+    b('Entre avarias (média)',intervalo!=null?intervalo+' dias':'—')+
+    b('Km entre avarias (média)',avgKm!=null?(anyEst?'≈ ':'')+mecNum(avgKm)+' km':'—')+
+    (odoTot!=null?b('Km acumulados (odómetro)',mecNum(odoTot)+' km'):'')+'</div>';
+  /* resposta directa à pergunta da chefia: a última avaria, quanto rodou */
+  const aberta=last.r.estado!=='REPARADO';
+  let call='<b>Última avaria:</b> '+fmtDate(last.r.dataEntrada)+' — '+mecEsc(last.r.avaria||'sem descrição');
+  if(last.prev){
+    call+='<br>'+(last.rod!=null?'Rodou <b>'+(last.est?'≈ ':'')+mecNum(last.rod)+' km</b> desde a intervenção anterior ('+fmtDate(last.prev.dataEntrada)+(last.est?', estimado pelas viagens registadas':'')+').'
+      :'Km rodados desde a intervenção anterior ('+fmtDate(last.prev.dataEntrada)+'): sem odómetro nem viagens registadas entre as datas.');
+  }else call+='<br>Primeira intervenção registada nesta viatura.';
+  if(aberta)call+='<br>Situação actual: <b>'+mecEstadoLabel(last.r.estado)+'</b>, na oficina há '+mecDurTxt(mecDiasNaOficina(last.r))+'.';
+  h+='<div class="mh-call">'+call+'</div>';
+  h+='<table class="mh-t"><thead><tr><th>#</th><th>Entrada</th><th>Saída</th><th>Parada</th><th>Avaria</th><th>Km (odómetro)</th><th>Rodou desde a anterior</th><th>Peça</th><th>Estado</th></tr></thead><tbody>'+
+    rows.map(function(o,i){
+      const r=o.r,lnk=r.reboque?' <span class="mh-lk">com reboque '+mecEsc(r.reboque)+'</span>':(r.cavalo?' <span class="mh-lk">com cavalo '+mecEsc(r.cavalo)+'</span>':'');
+      const rod=o.rod==null?'<span class="mh-est">—</span>':o.est?'<span class="mh-est" title="Soma dos km das viagens registadas na app entre as duas datas">≈ '+mecNum(o.rod)+' km</span>':'<b>'+mecNum(o.rod)+' km</b>';
+      return '<tr'+(i===n-1?' class="last"':'')+'><td>'+(i+1)+'</td><td style="white-space:nowrap">'+fmtDate(r.dataEntrada)+'<br><small>'+mecEsc(r.horaEntrada)+'</small></td>'+
+        '<td style="white-space:nowrap">'+(r.dataSaida?fmtDate(r.dataSaida):'—')+(r.autoSaida?' <small>(auto)</small>':'')+'</td>'+
+        '<td style="white-space:nowrap">'+mecDurTxt(mecDiasNaOficina(r))+(r.dataSaida?'':'<br><small>em curso</small>')+'</td>'+
+        '<td>'+mecEsc(r.avaria||'—')+(r.categoria?' <small>('+mecEsc(r.categoria)+')</small>':'')+(r.obs?'<br><small>'+mecEsc(r.obs)+'</small>':'')+lnk+'</td>'+
+        '<td>'+(o.km?mecNum(o.km):'<span class="mh-est">—</span>')+'</td><td>'+rod+'</td><td>'+mecEsc(r.peca||'—')+'</td><td>'+mecEstadoLabel(r.estado)+'</td></tr>';
+    }).join('')+'</tbody></table>'+
+    '<div class="mh-foot">≈ = estimado: soma dos km das viagens registadas na app entre as duas datas (usado quando a folha não tem odómetro). Valores sem ≈ vêm da diferença de odómetro entre duas folhas consecutivas.</div>';
+  return {html:h,n:n};
+}
+function mecHistRender(){
+  const t=norm(mecEl('mecHistTruck').value),body=mecEl('mecHistBody');
+  if(!t){body.innerHTML='<div class="empty">Escolha uma matrícula para ver o histórico.</div>';return;}
+  const res=mecHistHtml(t);
+  body.innerHTML=res.n?res.html:'<div class="empty">Sem intervenções registadas para '+mecEsc(t)+'.</div>';
+}
+function mecHistAbrir(truck){
+  mecFillLists();
+  if(!truck){const f=norm(mecEl('mecFTruck').value);if(f&&getOficinaDB().some(function(r){return norm(r.truck)===f;}))truck=f;}
+  mecEl('mecHistTruck').value=norm(truck||'');
+  mecHistRender();mecEl('mecHist').classList.add('open');
+}
+function mecHistFechar(){mecEl('mecHist').classList.remove('open');}
+function mecHistImprimir(){
+  const t=norm(mecEl('mecHistTruck').value),res=t?mecHistHtml(t):{n:0};
+  if(!res.n){showToast('Escolha uma viatura com intervenções.','error');return;}
+  const w=window.open('','_blank');if(!w){showToast('O navegador bloqueou a janela. Permita pop-ups.','error');return;}
+  const brand=(getOficinaDB().find(function(r){return norm(r.truck)===t&&r.brand;})||{}).brand||'';
+  const hoje=new Date().toLocaleDateString('pt-PT');
+  w.document.write('<!doctype html><meta charset="utf-8"><title>Histórico '+mecEsc(t)+'</title><style>@page{size:A4 landscape;margin:10mm}body{margin:0;font:9pt Arial;color:#000}.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #035373;padding-bottom:3mm;margin-bottom:4mm}.logo{height:13mm}h1{font-size:15pt;margin:0}.hd div:last-child{text-align:right;font-size:9pt}'+
+    '.mh-sum{display:flex;flex-wrap:wrap;gap:3mm;margin-bottom:3mm}.mh-sum div{border:1px solid #999;padding:1.5mm 3mm;min-width:28mm}.mh-sum span{display:block;font-size:7pt;text-transform:uppercase;color:#555}.mh-sum b{font-size:11pt}'+
+    '.mh-call{border:1px solid #035373;background:#eef5f8;padding:2.5mm 3mm;margin-bottom:4mm;line-height:1.5}.mh-t{width:100%;border-collapse:collapse}.mh-t th{background:#035373;color:#fff;text-align:left;padding:1.5mm 2mm;font-size:8pt}.mh-t td{border-bottom:1px solid #bbb;padding:1.5mm 2mm;vertical-align:top}.mh-t tr{page-break-inside:avoid}.mh-t tr.last td{background:#fff6d6}small,.mh-est,.mh-lk,.mh-foot{color:#555}.mh-lk{font-size:8pt}.mh-foot{font-size:8pt;margin-top:3mm}</style>'+
+    '<div class="hd"><div><img class="logo" src="'+HM_LOGO+'" alt="HMGRANITOS"></div><div><h1>Histórico de intervenções — '+mecEsc(t)+'</h1>'+(brand?mecEsc(brand)+' · ':'')+'Emitido em '+hoje+'</div></div>'+res.html);
+  w.document.close();w.focus();
+  const imgs=[].slice.call(w.document.images).map(function(i){return i.decode?i.decode().catch(function(){}):Promise.resolve();});
+  Promise.all(imgs).then(function(){setTimeout(function(){w.print();},200);});
+}
+(function(){
+  const i=mecEl('mecHistTruck');i.addEventListener('input',mecHistRender);i.addEventListener('change',mecHistRender);
+})();
 
 function getMecFiltered(){
   const fe=document.getElementById('mecFEstado').value,fb=document.getElementById('mecFBrand').value,
@@ -1230,7 +1397,7 @@ function renderMecanica(){
         '<option value="REPARADO"'+(r.estado==='REPARADO'?' selected':'')+'>Reparado</option></select>';
       return '<tr>'+
         '<td style="white-space:nowrap;font-size:11px">'+(r.folhaNo?r.folhaNo+' <button class="btn btn-outline" style="padding:2px 6px" data-action="print" data-id="'+r.id+'" title="Reimprimir">🖨️</button>':'—')+'</td>'+
-        '<td><span class="truck-pill">'+r.truck+'</span></td>'+
+        '<td><span class="truck-pill">'+r.truck+'</span>'+(r.veiculo==='REBOQUE'?' <span style="font-size:9px;color:#93c5fd">reboque</span>':'')+'</td>'+
         '<td style="font-size:11px;color:var(--muted2)">'+(r.brand||'—')+'</td>'+
         '<td class="driver-name" style="font-size:12px">'+(r.driver||'—')+'</td>'+
         '<td style="font-size:12px">'+(r.avaria||'—')+'</td>'+
@@ -1240,7 +1407,7 @@ function renderMecanica(){
         '<td style="font-size:11px">'+(r.peca||'—')+'</td>'+
         '<td>'+(r.estado==='TRIAGEM'?'Triagem <button class="btn btn-primary" style="padding:4px 8px;font-size:11px" data-action="receber" data-id="'+r.id+'">Receber</button>':estadoSelect)+'</td>'+
         '<td style="font-size:11px;color:var(--muted2)">'+(r.obs||'—')+'</td>'+
-        '<td style="white-space:nowrap"><button class="btn btn-outline" style="padding:4px 8px;font-size:11px;margin-right:4px" data-action="edit" data-id="'+r.id+'">✎ Editar</button><button class="btn btn-outline" style="padding:4px 8px;font-size:11px" data-action="remove" data-id="'+r.id+'">✕</button></td>'+
+        '<td style="white-space:nowrap"><button class="btn btn-outline" style="padding:4px 8px;font-size:11px;margin-right:4px" data-action="hist" data-id="'+r.id+'" title="Histórico desta viatura">📋</button><button class="btn btn-outline" style="padding:4px 8px;font-size:11px;margin-right:4px" data-action="edit" data-id="'+r.id+'">✎ Editar</button><button class="btn btn-outline" style="padding:4px 8px;font-size:11px" data-action="remove" data-id="'+r.id+'">✕</button></td>'+
         '</tr>';
     }).join('')+'</tbody></table></div>'+bar;
 }
@@ -1256,7 +1423,8 @@ function renderMecanica(){
     if(!btn)return;
     const id=btn.getAttribute('data-id');
     const action=btn.getAttribute('data-action');
-    if(action==='edit')openMecEditModal(id);
+    if(action==='hist'){const q=getOficinaDB().find(function(x){return x.id===id;});if(q)mecHistAbrir(q.truck);}
+    else if(action==='edit')openMecEditModal(id);
     else if(action==='remove')mecRemover(id);
     else if(action==='receber')mecReceber(id);
     else if(action==='print'){const r=getOficinaDB().find(function(x){return x.id===id;});if(r)mecImprimir(r,window.open('','_blank'));}
