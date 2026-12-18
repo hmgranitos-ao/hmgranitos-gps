@@ -190,6 +190,30 @@ tbody tr:last-child td{border-bottom:none}
 .logout-btn{margin-top:4px;background:transparent;border:1px solid var(--border);color:var(--muted2);border-radius:6px;padding:3px 10px;font-size:10px;font-family:'DM Mono',monospace;letter-spacing:1px;cursor:pointer;transition:all .15s}.logout-btn:hover{border-color:var(--danger);color:#f87171}
 #appShell{display:none}
 #appShell.unlocked{display:block}
+.form-group textarea{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--text);transition:border-color .2s;outline:none;width:100%;resize:vertical;min-height:72px}
+.form-group textarea:focus{border-color:var(--accent)}
+.form-group label small{font-weight:400;letter-spacing:0;color:var(--muted);margin-left:6px}
+.mec-form{padding:4px 2px 2px}
+.mec-sec{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.mec-sec-t{display:flex;align-items:center;gap:10px;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:2px;margin-bottom:14px;color:var(--text)}
+.mec-sec-t span{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#0d0f12;font:700 12px 'DM Sans',sans-serif;letter-spacing:0}
+.mec-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.mec-sec .form-group{margin-bottom:12px}.mec-sec .mec-grid3 .form-group{margin-bottom:0}
+.mec-sec .form-group input,.mec-sec .form-group select,.mec-sec .form-group textarea{background:var(--surface)}
+.mec-chips{display:flex;flex-wrap:wrap;gap:8px}
+.mec-chips button{background:var(--surface);color:var(--muted2);border:1px solid var(--border);border-radius:20px;padding:7px 14px;font:500 12px 'DM Sans',sans-serif;cursor:pointer;transition:all .15s}
+.mec-chips button:hover{border-color:var(--muted2);color:var(--text)}
+.mec-chips button.on{background:rgba(232,197,71,.14);border-color:var(--accent);color:var(--accent)}
+.mec-chips.quick button{padding:4px 10px;font-size:11px}
+.mec-hint{font-size:12px;color:var(--muted);min-height:0;margin-top:8px}.mec-hint:empty{display:none}
+.mec-hint.ok{color:#4ade80}.mec-hint.err{color:#f87171;font-weight:500}
+.mec-last{margin-top:12px;background:rgba(59,130,246,.07);border:1px solid rgba(59,130,246,.25);border-radius:8px;padding:11px 14px;font-size:12px;line-height:1.7;color:var(--muted2)}
+.mec-last b{color:var(--text)}.mec-last .muted{color:var(--muted)}
+.mec-more{margin-bottom:14px;font-size:13px;color:var(--muted2)}.mec-more summary{cursor:pointer;padding:6px 0;color:var(--muted2)}.mec-more summary:hover{color:var(--text)}
+.mec-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;font-size:13px}.mec-sum span{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}.mec-sum b{color:var(--text);font-weight:500}.mec-sum .w{grid-column:span 2}
+#mecKm.bad{border-color:var(--danger)!important}
+@media(max-width:768px){.mec-grid3{grid-template-columns:1fr}.mec-sum{grid-template-columns:1fr}.mec-sum .w{grid-column:auto}}
+.mec-last.warn{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.35);color:#fcd34d}
 </style>
 </head>
 <body>
@@ -404,23 +428,52 @@ tbody tr:last-child td{border-bottom:none}
 <div id="tab-ranking" class="section">
   <div class="panel" style="margin-bottom:16px">
     <div class="panel-header"><span class="panel-title">🔧 Registar Entrada na Oficina</span><span class="panel-badge">Mecânica</span></div>
-    <form id="mecForm" style="padding:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:end">
-      <div><label>Matrícula</label><input type="text" id="mecTruck" placeholder="Ex: LD-12-34-AB" required style="text-transform:uppercase"></div>
-      <div><label>Marca</label><select id="mecBrand"><option value="">— Seleccionar —</option></select></div>
-      <div><label>Motorista habitual</label><input type="text" id="mecDriver" placeholder="Opcional"></div>
-      <div><label>Avaria / Motivo</label><input type="text" id="mecAvaria" placeholder="Ex: Pneu furado, motor..." required></div>
-      <div><label>Km actuais</label><input type="number" id="mecKm" min="0"></div>
-      <div><label>Categoria</label><select id="mecCat"><option value="">—</option><option>Mecânica</option><option>Eléctrica</option><option>Electrónica</option><option>Mista</option></select></div>
-      <div><label>Combustível</label><input type="text" id="mecComb"></div>
-      <div><label>Data de Entrada</label><input type="date" id="mecDataEntrada" required></div>
-      <div><label>Hora de Entrada</label><input type="time" id="mecHoraEntrada" required></div>
-      <div><label>Data de Saída</label><input type="date" id="mecDataSaida" placeholder="Opcional"></div>
-      <div><label>Hora de Saída</label><input type="time" id="mecHoraSaida" placeholder="Opcional"></div>
-      <div><label>Estado</label><select id="mecEstado"><option value="EM_REPARACAO">Em Reparação</option><option value="AGUARDA_PECAS">Aguarda Peças (Armazém)</option><option value="REPARADO">Reparado</option></select></div>
-      <div><label>Peça pedida ao Armazém</label><input type="text" id="mecPeca" placeholder="Opcional — nome da peça"></div>
-      <div style="grid-column:span 2"><label>Observações</label><input type="text" id="mecObs" placeholder="Notas adicionais (opcional)"></div>
-      <div><button type="submit" class="btn btn-primary" style="width:100%">+ Registar na Oficina</button></div>
-      <div><button type="button" id="mecEmitir" class="btn btn-outline" style="width:100%">🖨️ Emitir folha</button></div>
+    <form id="mecForm" class="mec-form" autocomplete="off" novalidate>
+      <div class="mec-sec">
+        <div class="mec-sec-t"><span>1</span>Veículo</div>
+        <div class="mec-grid3">
+          <div class="form-group"><label>Motorista</label><input type="text" id="mecDriver" list="mecDriverL" placeholder="Escreva as primeiras letras…" style="text-transform:uppercase"></div>
+          <div class="form-group"><label>Matrícula</label><input type="text" id="mecTruck" list="mecTruckL" placeholder="Ex: LD-12-34-AB" style="text-transform:uppercase"></div>
+          <div class="form-group"><label>Marca</label><select id="mecBrand"><option value="">— Seleccionar —</option></select></div>
+        </div>
+        <div class="mec-hint" id="mecAutoHint"></div>
+        <datalist id="mecDriverL"></datalist><datalist id="mecTruckL"></datalist>
+      </div>
+      <div class="mec-sec">
+        <div class="mec-sec-t"><span>2</span>Avaria</div>
+        <div class="form-group"><label>Tipo</label>
+          <div class="mec-chips" id="mecCatChips">
+            <button type="button" data-cat="Mecânica">Mecânica</button><button type="button" data-cat="Eléctrica">Eléctrica</button><button type="button" data-cat="Electrónica">Electrónica</button><button type="button" data-cat="Mista">Mista</button>
+          </div>
+          <input type="hidden" id="mecCat">
+        </div>
+        <div class="form-group"><label>Descrição da avaria <small id="mecAvCount">0/300</small></label>
+          <textarea id="mecAvaria" rows="3" maxlength="300" placeholder="Descreva o que se passa com a viatura…"></textarea>
+        </div>
+        <div class="mec-chips quick" id="mecQuick"></div>
+        <div class="mec-grid3" style="margin-top:14px">
+          <div class="form-group"><label>Km actuais (odómetro)</label><input type="number" id="mecKm" min="0" inputmode="numeric" placeholder="Ex: 245300"></div>
+          <div class="form-group"><label>Data de entrada</label><input type="date" id="mecDataEntrada"></div>
+          <div class="form-group"><label>Hora de entrada</label><input type="time" id="mecHoraEntrada"></div>
+        </div>
+        <div class="mec-hint" id="mecKmHint"></div>
+        <div class="mec-last" id="mecLast" style="display:none"></div>
+      </div>
+      <details class="mec-more">
+        <summary>Mais detalhes (estado, peça pedida, saída, observações)</summary>
+        <div class="mec-grid3" style="margin-top:12px">
+          <div class="form-group"><label>Estado</label><select id="mecEstado"><option value="EM_REPARACAO">Em Reparação</option><option value="AGUARDA_PECAS">Aguarda Peças (Armazém)</option><option value="REPARADO">Reparado</option></select></div>
+          <div class="form-group"><label>Peça pedida ao Armazém</label><input type="text" id="mecPeca" placeholder="Opcional"></div>
+          <div class="form-group"><label>Observações</label><input type="text" id="mecObs" placeholder="Opcional"></div>
+          <div class="form-group"><label>Data de saída</label><input type="date" id="mecDataSaida"></div>
+          <div class="form-group"><label>Hora de saída</label><input type="time" id="mecHoraSaida"></div>
+        </div>
+      </details>
+      <div class="btn-group">
+        <button type="button" id="mecEmitir" class="btn btn-primary">🖨️ Emitir folha</button>
+        <button type="submit" class="btn btn-outline">Registar sem folha</button>
+        <button type="button" id="mecLimpar" class="btn btn-outline">Limpar</button>
+      </div>
     </form>
   </div>
 
@@ -627,6 +680,15 @@ tbody tr:last-child td{border-bottom:none}
     <div class="modal-actions"><button class="btn btn-primary" onclick="saveModal()" style="flex:1">Guardar</button><button class="btn btn-outline" onclick="closeModal()">Cancelar</button></div>
   </div>
 </div>
+<div class="modal-overlay" id="mecConfirm">
+  <div class="modal">
+    <button class="modal-close" onclick="mecConfFechar()">&#215;</button>
+    <div class="modal-title">Confirmar antes de emitir</div>
+    <div class="modal-sub">Confira os dados e a última intervenção desta viatura.</div>
+    <div id="mecConfBody"></div>
+    <div class="btn-group"><button type="button" id="mecConfOk" class="btn btn-primary" onclick="mecConfEmitir()">🖨️ Confirmar e imprimir</button><button type="button" class="btn btn-outline" onclick="mecConfFechar()">Voltar e corrigir</button></div>
+  </div>
+</div>
 <div class="modal-overlay" id="mecEditModal">
   <div class="modal">
     <button class="modal-close" onclick="closeMecEditModal()">&#215;</button>
@@ -758,39 +820,186 @@ function checkAutoSaidaOficina(truck,dataViagem,horaViagem){
   });
   if(changed){saveOficinaDB(oficina);showToast('🔧 Viatura '+truck+' marcada como Reparada automaticamente (detectada viagem no app).','success');}
 }
+/* ===== Formulário de Mecânica: autopreenchimento, regra de km, última intervenção ===== */
+const HM_LOGO='data:image/png;base64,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';
+const MEC_QUICK=[['Pneu furado','Mecânica'],['Travões','Mecânica'],['Motor / sobreaquecimento','Mecânica'],['Embraiagem / caixa','Mecânica'],['Suspensão','Mecânica'],['Sistema eléctrico','Eléctrica'],['Bateria / arranque','Eléctrica'],['Revisão periódica','Mista']];
+function mecEl(i){return document.getElementById(i);}
+function mecCad(k){try{const a=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(a)?a:[];}catch(e){return[];}}
+function mecMotoristas(){return mecCad('HM_MOTORISTAS_DB').filter(function(m){return m&&m.estado!=='INATIVO'&&m.nome;});}
+function mecViaturas(){return mecCad('HM_VIATURAS_DB').filter(function(v){return v&&v.estado!=='INATIVO'&&v.matricula;});}
+function mecNomes(m){return [m.nome].concat(Array.isArray(m.aliases)?m.aliases:[]).filter(Boolean).map(norm);}
+function mecFindMotorista(nome){nome=norm(nome);if(!nome)return null;return mecMotoristas().find(function(m){return mecNomes(m).indexOf(nome)>=0;})||null;}
+function mecFindViatura(mat){mat=norm(mat);if(!mat)return null;return mecViaturas().find(function(v){return norm(v.matricula)===mat;})||null;}
+/* última viagem registada na app (fallback quando o cadastro não tem a ligação) */
+function mecUltimaViagem(campo,valor){valor=norm(valor);if(!valor)return null;let best=null;db.forEach(function(r){if(norm(r[campo])===valor&&r.truck&&r.driver&&(!best||String(r.date||'')>=String(best.date||'')))best=r;});return best;}
+function mecSetBrand(b){
+  const sel=mecEl('mecBrand');if(!sel||!b)return;
+  if(![].some.call(sel.options,function(o){return o.value===b;})){const o=document.createElement('option');o.textContent=b;o.value=b;sel.appendChild(o);}
+  sel.value=b;
+}
+function mecHint(id,txt,cls){const h=mecEl(id);h.textContent=txt||'';h.className='mec-hint'+(cls?' '+cls:'');}
+function mecCanFill(el){return !el.value||el.dataset.auto==='1';}
+function mecFillLists(){
+  const dl=mecEl('mecDriverL'),tl=mecEl('mecTruckL');if(!dl||!tl)return;
+  const dn=new Set(mecMotoristas().map(function(m){return norm(m.nome);}));db.forEach(function(r){if(r.driver)dn.add(norm(r.driver));});
+  const tn=new Set(mecViaturas().map(function(v){return norm(v.matricula);}));db.forEach(function(r){if(r.truck)tn.add(norm(r.truck));});
+  dl.innerHTML=[...dn].sort().map(function(n){return '<option value="'+n.replace(/"/g,'&quot;')+'">';}).join('');
+  tl.innerHTML=[...tn].sort().map(function(n){return '<option value="'+n.replace(/"/g,'&quot;')+'">';}).join('');
+}
+/* motorista -> matrícula + marca */
+function mecFromDriver(){
+  const dEl=mecEl('mecDriver'),tEl=mecEl('mecTruck'),m=mecFindMotorista(dEl.value);
+  let truck='',brand='';
+  if(m){
+    const vs=mecViaturas().filter(function(v){return String(v.motoristaId||'')===String(m.id);});
+    if(vs.length===1){truck=norm(vs[0].matricula);brand=vs[0].marca||'';}
+    else if(vs.length>1){
+      const ult=mecUltimaViagem('driver',m.nome),pick=ult&&vs.find(function(v){return norm(v.matricula)===norm(ult.truck);})||vs[0];
+      truck=norm(pick.matricula);brand=pick.marca||'';
+    }
+  }
+  if(!truck){const u=mecUltimaViagem('driver',dEl.value);if(u){truck=norm(u.truck);brand=u.brand||'';}}
+  if(truck&&mecCanFill(tEl)){
+    tEl.value=truck;tEl.dataset.auto='1';
+    const v=mecFindViatura(truck);if(v&&v.marca)brand=v.marca;
+    if(brand&&(!mecEl('mecBrand').value||mecEl('mecBrand').dataset.auto==='1')){mecSetBrand(brand);mecEl('mecBrand').dataset.auto='1';}
+    mecHint('mecAutoHint','✓ Matrícula'+(brand?' e marca':'')+' preenchidas a partir do motorista. Pode corrigir se for outra viatura.','ok');
+  }
+  mecRefreshLast();
+}
+/* matrícula -> motorista + marca */
+function mecFromTruck(){
+  const dEl=mecEl('mecDriver'),tEl=mecEl('mecTruck'),v=mecFindViatura(tEl.value);
+  let driver='',brand='';
+  if(v){
+    brand=v.marca||'';
+    const m=v.motoristaId?mecMotoristas().find(function(x){return String(x.id)===String(v.motoristaId);}):null;
+    if(m)driver=norm(m.nome);
+  }
+  const u=mecUltimaViagem('truck',tEl.value);
+  if(u){if(!driver)driver=norm(u.driver);if(!brand)brand=u.brand||'';}
+  const filled=[];
+  if(driver&&mecCanFill(dEl)){dEl.value=driver;dEl.dataset.auto='1';filled.push('motorista');}
+  if(brand&&(!mecEl('mecBrand').value||mecEl('mecBrand').dataset.auto==='1')){mecSetBrand(brand);mecEl('mecBrand').dataset.auto='1';filled.push('marca');}
+  if(filled.length)mecHint('mecAutoHint','✓ '+filled.join(' e ').replace(/^./,function(c){return c.toUpperCase();})+' preenchido(s) a partir da matrícula.','ok');
+  mecRefreshLast();
+}
+/* histórico da viatura na oficina */
+function mecHistorico(truck,ignoreId){
+  truck=norm(truck);if(!truck)return {last:null,kmRef:null,maxKm:0};
+  const rs=getOficinaDB().filter(function(r){return norm(r.truck)===truck&&r.id!==ignoreId;});
+  const ts=function(r){return String(r.dataEntrada||'')+' '+String(r.horaEntrada||'');};
+  rs.sort(function(a,b){return ts(b)<ts(a)?-1:ts(b)>ts(a)?1:0;});
+  const withKm=rs.filter(function(r){return parseInt(r.km,10)>0;});
+  let maxKm=0;withKm.forEach(function(r){maxKm=Math.max(maxKm,parseInt(r.km,10));});
+  return {last:rs[0]||null,kmRef:withKm[0]||null,maxKm:maxKm,maxRec:withKm.find(function(r){return parseInt(r.km,10)===maxKm;})||null};
+}
+function mecAgo(d){
+  if(!d)return '';
+  const t=new Date(d+'T00:00:00'),n=new Date();n.setHours(0,0,0,0);
+  const dias=Math.round((n-t)/86400000);
+  if(dias<=0)return 'hoje';if(dias===1)return 'ontem';if(dias<60)return 'há '+dias+' dias';
+  const mes=Math.floor(dias/30.44);if(mes<24)return 'há '+mes+' meses ('+dias+' dias)';
+  return 'há '+(dias/365.25).toFixed(1).replace('.',',')+' anos';
+}
+function mecNum(n){return Number(n).toLocaleString('pt-PT');}
+function mecLastHtml(truck,kmAtual){
+  const h=mecHistorico(truck);
+  if(!h.last)return '';
+  const l=h.last,x=function(v){return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');};
+  let s='<b>Última intervenção:</b> '+fmtDate(l.dataEntrada)+' <span class="muted">('+mecAgo(l.dataEntrada)+')</span>';
+  if(l.avaria)s+='<br>Avaria: '+x(l.avaria.length>110?l.avaria.slice(0,110)+'…':l.avaria);
+  if(h.kmRef){
+    const k=parseInt(h.kmRef.km,10);
+    s+='<br>Km nessa altura: <b>'+mecNum(k)+'</b>'+(h.kmRef!==l?' <span class="muted">(último km registado, '+fmtDate(h.kmRef.dataEntrada)+')</span>':'');
+    if(kmAtual>0)s+='<br>Rodou desde então: <b>'+mecNum(kmAtual-k)+' km</b>';
+    else s+='<br><span class="muted">Indique os km actuais para calcular os km rodados.</span>';
+  }else s+='<br><span class="muted">Sem km registados nessa intervenção — não é possível calcular os km rodados.</span>';
+  return s;
+}
+function mecRefreshLast(){
+  const box=mecEl('mecLast'),truck=mecEl('mecTruck').value,km=parseInt(mecEl('mecKm').value,10)||0;
+  const html=mecLastHtml(truck,km);
+  if(html){box.innerHTML=html;box.style.display='';}
+  else{box.style.display='none';box.innerHTML='';if(norm(truck)&&getOficinaDB().length)mecHint('mecAutoHint',mecEl('mecAutoHint').textContent);}
+  mecCheckKm();
+}
+/* regra: o odómetro nunca recua */
+function mecCheckKm(){
+  const km=parseInt(mecEl('mecKm').value,10),h=mecHistorico(mecEl('mecTruck').value),el=mecEl('mecKm');
+  el.classList.remove('bad');
+  if(!norm(mecEl('mecTruck').value)||!h.maxKm){mecHint('mecKmHint','');return true;}
+  if(!isNaN(km)&&km<h.maxKm){
+    el.classList.add('bad');
+    mecHint('mecKmHint','✗ Km inválidos: esta viatura já tem '+mecNum(h.maxKm)+' km registados ('+fmtDate(h.maxRec.dataEntrada)+'). O odómetro não pode recuar.','err');
+    return false;
+  }
+  mecHint('mecKmHint','Último km registado: '+mecNum(h.maxKm)+' ('+fmtDate(h.maxRec.dataEntrada)+'). Tem de ser igual ou superior.');
+  return true;
+}
+function mecFormReset(){
+  mecEl('mecForm').reset();
+  ['mecDriver','mecTruck','mecBrand'].forEach(function(i){delete mecEl(i).dataset.auto;});
+  mecEl('mecCat').value='';document.querySelectorAll('#mecCatChips button').forEach(function(b){b.classList.remove('on');});
+  mecEl('mecAvCount').textContent='0/300';
+  mecHint('mecAutoHint','');mecHint('mecKmHint','');mecEl('mecKm').classList.remove('bad');
+  mecEl('mecLast').style.display='none';
+  populateMecSelects();mecFillLists();
+}
+function mecSetCat(c){
+  mecEl('mecCat').value=c||'';
+  document.querySelectorAll('#mecCatChips button').forEach(function(b){b.classList.toggle('on',b.dataset.cat===c);});
+}
+function mecValidate(paraFolha){
+  const erros=[];
+  ['mecDriver','mecTruck','mecAvaria'].forEach(function(i){mecEl(i).style.borderColor='';});
+  if(!norm(mecEl('mecTruck').value)){erros.push('Indique a matrícula.');mecEl('mecTruck').style.borderColor='var(--danger)';}
+  if(paraFolha&&!norm(mecEl('mecDriver').value)){erros.push('Indique o motorista.');mecEl('mecDriver').style.borderColor='var(--danger)';}
+  if(!mecEl('mecAvaria').value.trim()){erros.push('Descreva a avaria.');mecEl('mecAvaria').style.borderColor='var(--danger)';}
+  if(!mecEl('mecDataEntrada').value||!mecEl('mecHoraEntrada').value)erros.push('Indique data e hora de entrada.');
+  if(!mecCheckKm())erros.push('Km inferiores ao último registo desta viatura.');
+  return erros;
+}
+function mecLerForm(){
+  const v=function(i){return mecEl(i).value.trim();};
+  return {truck:norm(v('mecTruck')),brand:v('mecBrand'),driver:norm(v('mecDriver')),avaria:v('mecAvaria'),obs:v('mecObs'),km:v('mecKm'),categoria:v('mecCat'),
+    dataEntrada:v('mecDataEntrada'),horaEntrada:v('mecHoraEntrada')};
+}
+/* eventos */
+(function(){
+  const d=mecEl('mecDriver'),t=mecEl('mecTruck'),b=mecEl('mecBrand'),k=mecEl('mecKm'),a=mecEl('mecAvaria');
+  d.addEventListener('input',function(){delete d.dataset.auto;mecFromDriver();});
+  d.addEventListener('change',mecFromDriver);
+  t.addEventListener('input',function(){delete t.dataset.auto;mecFromTruck();});
+  t.addEventListener('change',mecFromTruck);
+  b.addEventListener('change',function(){delete b.dataset.auto;});
+  k.addEventListener('input',function(){mecRefreshLast();});
+  [d,t].forEach(function(el){el.addEventListener('focus',mecFillLists);});
+  a.addEventListener('input',function(){mecEl('mecAvCount').textContent=a.value.length+'/300';a.style.borderColor='';});
+  document.getElementById('mecCatChips').addEventListener('click',function(e){const bt=e.target.closest('button');if(bt)mecSetCat(mecEl('mecCat').value===bt.dataset.cat?'':bt.dataset.cat);});
+  const q=mecEl('mecQuick');
+  q.innerHTML=MEC_QUICK.map(function(x,i){return '<button type="button" data-i="'+i+'">'+x[0]+'</button>';}).join('');
+  q.addEventListener('click',function(e){
+    const bt=e.target.closest('button');if(!bt)return;const it=MEC_QUICK[bt.dataset.i];
+    const cur=a.value.trim();if(cur.toLowerCase().indexOf(it[0].toLowerCase())>=0)return;
+    a.value=(cur?cur.replace(/[,.;\s]+$/,'')+', ':'')+it[0];a.value=a.value.slice(0,300);
+    a.dispatchEvent(new Event('input'));if(!mecEl('mecCat').value)mecSetCat(it[1]);
+  });
+  mecEl('mecLimpar').addEventListener('click',mecFormReset);
+  mecFillLists();
+})();
+/* registar sem folha */
 document.getElementById('mecForm').addEventListener('submit',function(e){
   e.preventDefault();
-  const truck=norm(document.getElementById('mecTruck').value);
-  if(!truck){showToast('Indique a matrícula da viatura.','error');return;}
-  const dataSaida=document.getElementById('mecDataSaida').value;
-  const horaSaida=document.getElementById('mecHoraSaida').value;
-  const entry={
-    id:Date.now()+'_'+Math.random().toString(36).slice(2,8),
-    truck:truck,
-    brand:document.getElementById('mecBrand').value||'',
-    driver:norm(document.getElementById('mecDriver').value||''),
-    avaria:document.getElementById('mecAvaria').value||'',
-    dataEntrada:document.getElementById('mecDataEntrada').value,
-    horaEntrada:document.getElementById('mecHoraEntrada').value,
-    dataSaida:dataSaida,
-    horaSaida:horaSaida,
-    estado:document.getElementById('mecEstado').value||'EM_REPARACAO',
-    peca:document.getElementById('mecPeca').value||'',
-    obs:document.getElementById('mecObs').value||'',
-    autoSaida:false
-  };
-  if(dataSaida||horaSaida){
-    entry.dataSaida=dataSaida||entry.dataEntrada;
-    entry.horaSaida=horaSaida||entry.horaEntrada;
-    entry.estado='REPARADO';
-  }else if(entry.estado==='REPARADO'){entry.dataSaida=entry.dataEntrada;entry.horaSaida=entry.horaEntrada;}
-  const oficina=getOficinaDB();
-  oficina.push(entry);
-  saveOficinaDB(oficina);
-  document.getElementById('mecForm').reset();
-  populateMecSelects();
-  renderMecanica();
-  showToast('Viatura '+truck+' registada na oficina.');
+  const er=mecValidate(false);if(er.length){showToast(er[0],'error');return;}
+  const f=mecLerForm(),dataSaida=mecEl('mecDataSaida').value,horaSaida=mecEl('mecHoraSaida').value;
+  const entry=Object.assign({id:Date.now()+'_'+Math.random().toString(36).slice(2,8)},f,{
+    dataSaida:dataSaida,horaSaida:horaSaida,estado:mecEl('mecEstado').value||'EM_REPARACAO',peca:mecEl('mecPeca').value||'',autoSaida:false});
+  if(dataSaida||horaSaida){entry.dataSaida=dataSaida||entry.dataEntrada;entry.horaSaida=horaSaida||entry.horaEntrada;entry.estado='REPARADO';}
+  else if(entry.estado==='REPARADO'){entry.dataSaida=entry.dataEntrada;entry.horaSaida=entry.horaEntrada;}
+  const oficina=getOficinaDB();oficina.push(entry);saveOficinaDB(oficina);
+  mecFormReset();renderMecanica();
+  showToast('Viatura '+entry.truck+' registada na oficina.');
 });
 function mecUpdateEstado(id,novoEstado){
   const oficina=getOficinaDB();
@@ -829,44 +1038,50 @@ function mecImprimir(r,w){
   if(!w){showToast('O navegador bloqueou a janela de impressão. Permita pop-ups e use 🖨️ na tabela.','error');return;}
   const x=function(v){return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');};
   const d=String(r.emitidaData||r.dataEntrada||'').split('-').reverse().join('/');
-  const via=function(nome){return '<section><header><div><b class="t">HMGRANITOS</b><br><i>Departamento de Transportes GPS</i><br>Folha de Obra — Mecânica &amp; Elétrica Auto</div>'+
+  const via=function(nome){return '<section><header><div><img class="logo" src="'+HM_LOGO+'" alt="HMGRANITOS"><br><i>Departamento de Transportes GPS</i><br>Folha de Obra — Mecânica &amp; Elétrica Auto</div>'+
     '<div class="r"><b>N.º de Obra: '+x(r.folhaNo)+'</b><br>Data: '+d+'<br>Hora Entrada: '+x(r.emitidaHora||r.horaEntrada)+'<br><b>'+nome+'</b></div></header>'+
     '<h3>DADOS DO VEÍCULO</h3><table><tr><th>Matrícula / Máquina</th><th>Marca</th><th>Modelo / Trailer</th><th>Outros</th></tr><tr><td>'+x(r.truck)+'</td><td>'+x(r.brand)+'</td><td></td><td></td></tr>'+
-    '<tr><th colspan="2">Km Actuais / Odómetro</th><th colspan="2">Combustível</th></tr><tr><td colspan="2">'+x(r.km)+'</td><td colspan="2">'+x(r.combustivel)+'</td></tr></table>'+
+    '<tr><th colspan="2">Km Actuais / Odómetro</th><th colspan="2">Motorista</th></tr><tr><td colspan="2">'+x(r.km)+'</td><td colspan="2">'+x(r.driver)+'</td></tr></table>'+
     '<h3>TIPO DE AVARIA / CATEGORIA</h3><p>'+['Mecânica','Eléctrica','Electrónica','Mista'].map(function(c){return (r.categoria===c?'☒ ':'☐ ')+c;}).join('&emsp;&emsp;&emsp;')+'</p>'+
     '<h3>DESCRIÇÃO DA AVARIA (RELATADA PELO CLIENTE)</h3><p class="desc">'+x(r.avaria)+(r.obs?'<br>'+x(r.obs):'')+'</p>'+
     '<footer><div>Assinatura do Técnico / Chefe de Oficina<br><br>Nome:</div><div>Assinatura do Solicitante<br><br>Nome: '+x(r.driver)+'</div></footer></section>';};
-  w.document.write('<!doctype html><meta charset="utf-8"><title>'+x(r.folhaNo)+'</title><style>@page{size:A4;margin:0}body{margin:0;font:10pt Arial}section{box-sizing:border-box;height:148mm;padding:7mm 10mm;overflow:hidden}section+section{border-top:1px dashed #000}header,footer{display:flex;justify-content:space-between}.t{font-size:18pt}.r{text-align:right}h3{font-size:9pt;margin:2mm 0 1mm;border:1px solid #000;padding:1mm 2mm}table{width:100%;text-align:left;table-layout:fixed}td{height:6mm;font-size:12pt}p{margin:1mm 2mm}.desc{height:30mm;overflow:hidden;font-size:12pt}footer div{width:45%;border-top:1px solid #000;text-align:center;padding-top:1mm}</style>'+via('Via Oficina')+via('Via Registo'));
-  w.document.close();w.focus();setTimeout(function(){w.print();},300);
+  w.document.write('<!doctype html><meta charset="utf-8"><title>'+x(r.folhaNo)+'</title><style>@page{size:A4;margin:0}body{margin:0;font:10pt Arial}section{box-sizing:border-box;height:148mm;padding:7mm 10mm;overflow:hidden}section+section{border-top:1px dashed #000}header,footer{display:flex;justify-content:space-between}.logo{height:13mm;display:block;margin-bottom:1.5mm}.r{text-align:right}h3{font-size:9pt;margin:2mm 0 1mm;border:1px solid #000;padding:1mm 2mm}table{width:100%;text-align:left;table-layout:fixed}td{height:6mm;font-size:12pt}p{margin:1mm 2mm}.desc{height:30mm;overflow:hidden;font-size:12pt}footer div{width:45%;border-top:1px solid #000;text-align:center;padding-top:1mm}</style>'+via('Via Oficina')+via('Via Registo'));
+  w.document.close();w.focus();
+  const imgs=[].slice.call(w.document.images).map(function(i){return i.decode?i.decode().catch(function(){}):Promise.resolve();});
+  Promise.all(imgs).then(function(){setTimeout(function(){w.print();},200);});
 }
-document.getElementById('mecEmitir').addEventListener('click',async function(){
-  const btn=this,v=function(i){return document.getElementById(i).value.trim();};
-  if(!v('mecTruck')||!v('mecDriver')||!v('mecAvaria')){showToast('Preencha matrícula, motorista e avaria.','error');return;}
-  if(v('mecAvaria').length>300){showToast('Descrição demasiado longa para a folha (máx. 300).','error');return;}
+/* emitir folha: validação -> resumo + última intervenção -> confirmar */
+document.getElementById('mecEmitir').addEventListener('click',function(){
+  const er=mecValidate(true);if(er.length){showToast(er[0],'error');return;}
+  if(mecEl('mecAvaria').value.trim().length>300){showToast('Descrição demasiado longa para a folha (máx. 300).','error');return;}
+  const f=mecLerForm(),x=function(v){return String(v||'—').replace(/&/g,'&amp;').replace(/</g,'&lt;');};
+  const km=parseInt(f.km,10)||0,last=mecLastHtml(f.truck,km);
+  mecEl('mecConfBody').innerHTML=
+    '<div class="mec-sum"><div><span>Matrícula</span><b>'+x(f.truck)+'</b></div><div><span>Marca</span><b>'+x(f.brand)+'</b></div>'+
+    '<div><span>Motorista</span><b>'+x(f.driver)+'</b></div><div><span>Km actuais</span><b>'+(km?mecNum(km):'—')+'</b></div>'+
+    '<div><span>Entrada</span><b>'+fmtDate(f.dataEntrada)+' '+x(f.horaEntrada)+'</b></div><div><span>Categoria</span><b>'+x(f.categoria)+'</b></div>'+
+    '<div class="w"><span>Avaria</span><b>'+x(f.avaria)+'</b></div></div>'+
+    (km?'':'<div class="mec-last warn">⚠ Km não indicados: a folha sai sem odómetro e não será possível calcular os km rodados na próxima intervenção.</div>')+
+    (last?'<div class="mec-last">'+last+'</div>':'<div class="mec-last"><span class="muted">Primeira intervenção registada para esta viatura.</span></div>');
+  mecEl('mecConfirm').classList.add('open');
+});
+function mecConfFechar(){mecEl('mecConfirm').classList.remove('open');}
+async function mecConfEmitir(){
+  const btn=mecEl('mecConfOk');
+  const er=mecValidate(true);if(er.length){mecConfFechar();showToast(er[0],'error');return;}
   const w=window.open('','_blank');btn.disabled=true;
   try{
     const res=await HMSync.rpc('proxima_folha');
     if(res.error||!res.data)throw res.error||new Error('sem número');
-    const n=new Date(),data=v('mecDataEntrada'),hora=v('mecHoraEntrada')||n.toTimeString().slice(0,5);
-    const r={id:Date.now()+'_'+Math.random().toString(36).slice(2,8),folhaNo:res.data,truck:norm(v('mecTruck')),brand:v('mecBrand'),driver:norm(v('mecDriver')),
-      avaria:v('mecAvaria'),obs:v('mecObs'),km:v('mecKm'),categoria:v('mecCat'),combustivel:v('mecComb'),dataEntrada:data,horaEntrada:hora,emitidaData:data,emitidaHora:hora,
-      dataSaida:'',horaSaida:'',estado:'TRIAGEM',peca:'',autoSaida:false};
+    const f=mecLerForm(),n=new Date(),hora=f.horaEntrada||n.toTimeString().slice(0,5);
+    const r=Object.assign({id:Date.now()+'_'+Math.random().toString(36).slice(2,8),folhaNo:res.data},f,{horaEntrada:hora,emitidaData:f.dataEntrada,emitidaHora:hora,
+      dataSaida:'',horaSaida:'',estado:'TRIAGEM',peca:'',autoSaida:false});
     const o=getOficinaDB();o.push(r);saveOficinaDB(o);
-    document.getElementById('mecForm').reset();renderMecanica();mecImprimir(r,w);
+    mecConfFechar();mecFormReset();renderMecanica();mecImprimir(r,w);
   }catch(e){if(w)w.close();showToast('Não foi possível obter o número. Verifique a internet e o login.','error');}
   finally{btn.disabled=false;}
-});
-/* listas de motoristas e viaturas do cadastro */
-['mecDriver:HM_MOTORISTAS_DB:nome','mecTruck:HM_VIATURAS_DB:matricula'].forEach(function(c){
-  const p=c.split(':'),el=document.getElementById(p[0]);
-  el.addEventListener('focus',function(){
-    if(el.getAttribute('list')&&el.getAttribute('list')!==p[0]+'L')return;
-    let l=document.getElementById(p[0]+'L');
-    if(!l){l=document.createElement('datalist');l.id=p[0]+'L';document.body.appendChild(l);el.setAttribute('list',l.id);}
-    l.textContent='';
-    JSON.parse(localStorage.getItem(p[1])||'[]').forEach(function(i){if(i.estado!=='INATIVO'){const o=document.createElement('option');o.value=i[p[2]]||'';l.appendChild(o);}});
-  });
-});
+}
+
 function getMecFiltered(){
   const fe=document.getElementById('mecFEstado').value,fb=document.getElementById('mecFBrand').value,
         ft=norm(document.getElementById('mecFTruck').value),fs=document.getElementById('mecFStart').value,
