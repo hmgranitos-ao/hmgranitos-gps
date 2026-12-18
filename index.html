@@ -214,6 +214,23 @@ tbody tr:last-child td{border-bottom:none}
 #mecKm.bad{border-color:var(--danger)!important}
 @media(max-width:768px){.mec-grid3{grid-template-columns:1fr}.mec-sum{grid-template-columns:1fr}.mec-sum .w{grid-column:auto}}
 .mec-last.warn{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.35);color:#fcd34d}
+.mec-grp{font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted2);margin:0 0 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mec-grp small{font-weight:400;letter-spacing:0;text-transform:none;color:var(--muted)}
+.mec-grp select{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:11px;color:var(--text);font-family:'DM Sans',sans-serif}
+.mec-kp{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px}
+.mec-k{border:1px solid;border-radius:8px;padding:12px;text-align:center}
+.mec-k .l{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.mec-k .v{font-family:'Bebas Neue',sans-serif;font-size:28px;line-height:1.1}
+.mec-k .s{font-size:10px;color:var(--muted);margin-top:2px}
+.mec-note{font-size:11px;color:var(--muted)}
+.mec-pg{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 4px;font-size:12px;color:var(--muted2)}
+.mec-pg .sp{flex:1}
+.mec-pg button{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;min-width:32px;padding:5px 9px;font:500 12px 'DM Sans',sans-serif;cursor:pointer}
+.mec-pg button:hover:not(:disabled){border-color:var(--accent)}
+.mec-pg button:disabled{opacity:.35;cursor:default}
+.mec-pg button.on{background:var(--accent);color:#0d0f12;border-color:var(--accent);font-weight:700}
+.mec-pg select{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;color:var(--text)}
+@media(max-width:900px){.mec-kp{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -479,7 +496,7 @@ tbody tr:last-child td{border-bottom:none}
 
   <div class="panel" style="margin-bottom:16px">
     <div class="panel-header"><span class="panel-title">📊 Resumo da Oficina</span><span class="panel-badge" id="mec-badge">—</span></div>
-    <div id="mecKpis" style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:16px"></div>
+    <div id="mecKpis" style="padding:16px"></div>
   </div>
 
   <div class="export-bar">
@@ -489,7 +506,7 @@ tbody tr:last-child td{border-bottom:none}
     <input type="text" id="mecFTruck" placeholder="Matrícula ou motorista...">
     <input type="date" id="mecFStart" title="Data início">
     <input type="date" id="mecFEnd" title="Data fim">
-    <button class="btn btn-outline" onclick="renderMecanica()">Aplicar</button>
+    <button class="btn btn-outline" onclick="mecAplicar()">Aplicar</button>
     <button class="btn btn-outline" onclick="limparFiltrosMec()">Limpar</button>
     <span style="flex:1"></span>
     <span class="export-bar-label">↓ Exportar:</span>
@@ -497,7 +514,7 @@ tbody tr:last-child td{border-bottom:none}
     <button class="btn btn-outline" onclick="exportExcel_mecanica()">↓ Excel Oficina</button>
   </div>
 
-  <div class="panel"><div class="panel-header"><span class="panel-title">Histórico de Manutenção</span><span class="panel-badge">Por viatura</span></div><div id="mecTableWrap"></div></div>
+  <div class="panel"><div class="panel-header"><span class="panel-title">Histórico de Manutenção</span><span class="panel-badge" id="mec-count">—</span></div><div id="mecTableWrap"></div></div>
 </div>
 <div id="tab-export" class="section">
   <div class="panel">
@@ -803,7 +820,7 @@ function populateMecSelects(){
 }
 function limparFiltrosMec(){
   ['mecFEstado','mecFBrand','mecFTruck','mecFStart','mecFEnd'].forEach(function(id){const el=document.getElementById(id);if(el)el.value='';});
-  renderMecanica();
+  mecAplicar();
 }
 function checkAutoSaidaOficina(truck,dataViagem,horaViagem){
   if(!truck)return;
@@ -1132,31 +1149,80 @@ function mecDuration(r){
   if(!r.dataSaida)s+=' (em curso)';
   return s;
 }
+let mecPage=1,mecPageSize=parseInt((function(){try{return localStorage.getItem('HM_MEC_PAGESIZE');}catch(e){return null;}})(),10)||25;
+function mecAplicar(){mecPage=1;renderMecanica();}
+function mecDurTxt(dias){if(!isFinite(dias))return '—';if(dias<1)return Math.round(dias*24)+' h';return dias.toFixed(1).replace('.',',')+' dias';}
+function mecCard(l,v,s,c,bg,bd){return '<div class="mec-k" style="background:'+bg+';border-color:'+bd+'"><div class="l">'+l+'</div><div class="v" style="color:'+c+'">'+v+'</div><div class="s">'+s+'</div></div>';}
+function renderMecKpis(all){
+  /* AGORA: contado em VIATURAS (uma viatura = 1, mesmo com vários registos abertos) */
+  const atual={};
+  all.forEach(function(r){
+    if(r.estado!=='EM_REPARACAO'&&r.estado!=='AGUARDA_PECAS')return;
+    const o=atual[r.truck],k=(r.dataEntrada||'')+(r.horaEntrada||'');
+    if(!o){atual[r.truck]=Object.assign({},r,{_dias:mecDiasNaOficina(r)});return;}
+    const d=mecDiasNaOficina(r);
+    if(k>(o.dataEntrada||'')+(o.horaEntrada||'')){atual[r.truck]=Object.assign({},r,{_dias:Math.max(d,o._dias)});}
+    else o._dias=Math.max(o._dias,d);
+  });
+  const vs=Object.keys(atual).map(function(k){return atual[k];});
+  const nRep=vs.filter(function(r){return r.estado==='EM_REPARACAO';}).length;
+  const nPec=vs.filter(function(r){return r.estado==='AGUARDA_PECAS';}).length;
+  const nLong=vs.filter(function(r){return r._dias>=MEC_DIAS_ALERTA;}).length;
+  const nTri=all.filter(function(r){return r.estado==='TRIAGEM';}).length;
+  /* HISTÓRICO: intervenções (registos) vs viaturas diferentes */
+  const sel0=document.getElementById('mecPeriodo'),keep=sel0?sel0.value:'30';
+  const per=parseInt(keep,10)||0;
+  let ini='';if(per){const d=new Date();d.setDate(d.getDate()-per);ini=d.toISOString().slice(0,10);}
+  const rs=all.filter(function(r){return r.estado!=='TRIAGEM'&&(!ini||(r.dataEntrada||'')>=ini);});
+  const porV={};rs.forEach(function(r){porV[r.truck]=(porV[r.truck]||0)+1;});
+  const nV=Object.keys(porV).length,reinc=Object.keys(porV).filter(function(k){return porV[k]>=2;}).length;
+  const conc=rs.filter(function(r){return r.estado==='REPARADO'&&r.dataSaida&&!r.autoSaida;});
+  const med=conc.length?conc.reduce(function(s,r){return s+mecDiasNaOficina(r);},0)/conc.length:NaN;
+  const auto=all.filter(function(r){return r.autoSaida;}).length;
+  const R='#f87171',Y='#fcd34d',B='#93c5fd',G='#4ade80',T='var(--text)',N='var(--surface2)',NB='var(--border)';
+  document.getElementById('mec-badge').textContent=vs.length+' viatura(s) na oficina agora';
+  document.getElementById('mecKpis').innerHTML=
+    '<div class="mec-grp">Agora na oficina <small>contado em viaturas</small></div><div class="mec-kp">'+
+      mecCard('Viaturas na oficina',vs.length,'em reparação + aguarda peças',T,N,NB)+
+      mecCard('Em reparação',nRep,'viaturas',R,'rgba(239,68,68,.07)','rgba(239,68,68,.2)')+
+      mecCard('Aguarda peças',nPec,'viaturas',Y,'rgba(245,158,11,.07)','rgba(245,158,11,.2)')+
+      mecCard('Paradas há +'+MEC_DIAS_ALERTA+' dias',nLong,'viaturas em atraso',nLong?R:'var(--muted)',N,NB)+
+      mecCard('Folhas por receber',nTri,'emitidas, ainda não entraram',B,'rgba(59,130,246,.07)','rgba(59,130,246,.2)')+
+    '</div>'+
+    '<div class="mec-grp">Histórico <select id="mecPeriodo" onchange="renderMecanica()"><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="365">Últimos 12 meses</option><option value="0">Todo o histórico</option></select><small>conta entradas na oficina, não viaturas</small></div><div class="mec-kp">'+
+      mecCard('Intervenções',rs.length,'entradas no período',T,N,NB)+
+      mecCard('Viaturas diferentes',nV,nV?(rs.length/nV).toFixed(1).replace('.',',')+' entradas por viatura':'—',G,'rgba(34,197,94,.07)','rgba(34,197,94,.2)')+
+      mecCard('Reincidentes',reinc,'viaturas com 2+ entradas',reinc?Y:'var(--muted)',N,NB)+
+      mecCard('Tempo médio',isNaN(med)?'—':mecDurTxt(med),'por reparação (n='+conc.length+')',T,N,NB)+
+      mecCard('Saída automática',auto,'fechadas por viagem detectada',B,N,NB)+
+    '</div>'+
+    '<div class="mec-note">“Intervenção” = um registo de entrada; a mesma viatura pode ter várias. O tempo médio exclui saídas automáticas, que não têm hora real de saída.</div>';
+  const s2=document.getElementById('mecPeriodo');if(s2)s2.value=keep;
+}
+function mecPagBar(total,pages){
+  if(total<=0)return '';
+  const from=(mecPage-1)*mecPageSize+1,to=Math.min(total,mecPage*mecPageSize);
+  const nums=[];for(let p=1;p<=pages;p++){if(p===1||p===pages||Math.abs(p-mecPage)<=2)nums.push(p);else if(nums[nums.length-1]!=='…')nums.push('…');}
+  return '<div class="mec-pg"><span>'+from+'–'+to+' de '+total+'</span><span class="sp"></span>'+
+    '<button data-page="'+(mecPage-1)+'"'+(mecPage<=1?' disabled':'')+'>‹</button>'+
+    nums.map(function(p){return p==='…'?'<span>…</span>':'<button data-page="'+p+'"'+(p===mecPage?' class="on"':'')+'>'+p+'</button>';}).join('')+
+    '<button data-page="'+(mecPage+1)+'"'+(mecPage>=pages?' disabled':'')+'>›</button>'+
+    '<select data-pagesize>'+[25,50,100,200].map(function(n){return '<option value="'+n+'"'+(n===mecPageSize?' selected':'')+'>'+n+' / página</option>';}).join('')+'</select></div>';
+}
 function renderMecanica(){
   populateMecSelects();
   const all=getOficinaDB(),filtered=getMecFiltered();
-  const emReparacao=all.filter(function(r){return r.estado==='EM_REPARACAO';}).length;
-  const aguardaPecas=all.filter(function(r){return r.estado==='AGUARDA_PECAS';}).length;
-  const reparadas=all.filter(function(r){return r.estado==='REPARADO';}).length;
-  const autoFechadas=all.filter(function(r){return r.autoSaida;}).length;
-  document.getElementById('mec-badge').textContent=all.length+' registo(s) total';
-  const kpis=[
-    {l:'EM REPARAÇÃO',v:emReparacao,c:'#f87171',bg:'rgba(239,68,68,.07)',bd:'rgba(239,68,68,.2)'},
-    {l:'AGUARDA PEÇAS',v:aguardaPecas,c:'#fcd34d',bg:'rgba(245,158,11,.07)',bd:'rgba(245,158,11,.2)'},
-    {l:'REPARADAS',v:reparadas,c:'#4ade80',bg:'rgba(34,197,94,.07)',bd:'rgba(34,197,94,.2)'},
-    {l:'SAÍDA AUTOMÁTICA',v:autoFechadas,c:'#93c5fd',bg:'rgba(59,130,246,.07)',bd:'rgba(59,130,246,.2)'},
-    {l:'TOTAL REGISTOS',v:all.length,c:'var(--text)',bg:'var(--surface2)',bd:'var(--border)'}
-  ];
-  document.getElementById('mecKpis').innerHTML=kpis.map(function(k){
-    return '<div style="background:'+k.bg+';border:1px solid '+k.bd+';border-radius:8px;padding:12px;text-align:center">'+
-      '<div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">'+k.l+'</div>'+
-      '<div style="font-family:\'Bebas Neue\',sans-serif;font-size:28px;color:'+k.c+'">'+k.v+'</div></div>';
-  }).join('');
+  renderMecKpis(all);
+  const pages=Math.max(1,Math.ceil(filtered.length/mecPageSize));
+  if(mecPage>pages)mecPage=pages;if(mecPage<1)mecPage=1;
+  const slice=filtered.slice((mecPage-1)*mecPageSize,mecPage*mecPageSize);
+  const bar=mecPagBar(filtered.length,pages);
+  document.getElementById('mec-count').textContent=filtered.length===all.length?all.length+' registos':filtered.length+' de '+all.length+' registos';
   const wrap=document.getElementById('mecTableWrap');
   if(!filtered.length){wrap.innerHTML='<div class="empty"><div class="empty-icon">🔧</div>Sem registos de oficina para os filtros seleccionados.</div>';return;}
-  wrap.innerHTML='<div class="table-wrap"><table><thead><tr>'+
+  wrap.innerHTML=bar+'<div class="table-wrap"><table><thead><tr>'+
     '<th>Folha nº</th><th>Viatura</th><th>Marca</th><th>Motorista</th><th>Avaria</th><th>Entrada</th><th>Saída</th><th>Duração</th><th>Peça (Armazém)</th><th>Estado</th><th>Obs.</th><th>Acções</th>'+
-    '</tr></thead><tbody>'+filtered.map(function(r){
+    '</tr></thead><tbody>'+slice.map(function(r){
       const dur=mecDuration(r);
       const estadoSelect='<select data-action="estado" data-id="'+r.id+'" style="font-size:11px;padding:3px 6px">'+
         '<option value="EM_REPARACAO"'+(r.estado==='EM_REPARACAO'?' selected':'')+'>Em Reparação</option>'+
@@ -1176,10 +1242,15 @@ function renderMecanica(){
         '<td style="font-size:11px;color:var(--muted2)">'+(r.obs||'—')+'</td>'+
         '<td style="white-space:nowrap"><button class="btn btn-outline" style="padding:4px 8px;font-size:11px;margin-right:4px" data-action="edit" data-id="'+r.id+'">✎ Editar</button><button class="btn btn-outline" style="padding:4px 8px;font-size:11px" data-action="remove" data-id="'+r.id+'">✕</button></td>'+
         '</tr>';
-    }).join('')+'</tbody></table></div>';
+    }).join('')+'</tbody></table></div>'+bar;
 }
 (function(){
   const wrap=document.getElementById('mecTableWrap');
+  wrap.addEventListener('click',function(e){const b=e.target.closest('[data-page]');if(!b||b.disabled)return;mecPage=parseInt(b.getAttribute('data-page'),10)||1;renderMecanica();wrap.scrollIntoView({block:'start'});});
+  wrap.addEventListener('change',function(e){const s=e.target.closest('[data-pagesize]');if(!s)return;mecPageSize=parseInt(s.value,10)||25;try{localStorage.setItem('HM_MEC_PAGESIZE',String(mecPageSize));}catch(x){}mecPage=1;renderMecanica();});
+  let tm;const live=function(){clearTimeout(tm);tm=setTimeout(mecAplicar,250);};
+  ['mecFEstado','mecFBrand','mecFStart','mecFEnd'].forEach(function(i){document.getElementById(i).addEventListener('change',mecAplicar);});
+  document.getElementById('mecFTruck').addEventListener('input',live);
   wrap.addEventListener('click',function(e){
     const btn=e.target.closest('[data-action]');
     if(!btn)return;
