@@ -363,10 +363,29 @@
     writeSnap(ds, snap);            // só depois de os dados locais estarem gravados
     return !same;
   }
+  /* ---------- só descarrega o que mudou no servidor ----------
+     Antes de descarregar uma tabela, pergunta ao servidor "quantas linhas e qual a última alteração?"
+     (1 pedido minúsculo). Se for igual à última descarga, não há nada a trazer. */
+  var FP_PREFIX = 'HM_SYNC_FP_';
+  async function srvFingerprint(ds) {
+    if (ds.noFp) return null;
+    var r = await sb.from(ds.table).select('updated_at', { count: 'exact' }).order('updated_at', { ascending: false }).limit(1);
+    if (r.error) {
+      if (r.error.code === '42703' || /updated_at/.test(r.error.message || '')) ds.noFp = true;   // tabela sem updated_at: descarrega sempre
+      return null;
+    }
+    if (r.count == null) return null;
+    return r.count + '|' + ((r.data && r.data[0] && r.data[0].updated_at) || '');
+  }
   async function pull() {
     var changed = false;
+    var fps = await Promise.all(DATASETS.map(function (ds) { return srvFingerprint(ds).catch(function () { return null; }); }));
     for (var i = 0; i < DATASETS.length; i++) {
-      if (await applyServer(DATASETS[i], await fetchAll(DATASETS[i]), false)) changed = true;
+      var ds = DATASETS[i], fp = fps[i], key = FP_PREFIX + ds.table;
+      if (fp && LS.getItem(key) === fp) continue;                 // servidor igual à última descarga
+      if (await applyServer(ds, await fetchAll(ds), false)) changed = true;
+      var d = diff(ds);
+      if (fp && !d.ups.length && !d.dels.length) rawSet(key, fp); else LS.removeItem(key);   // só guarda se ficou tudo em dia
     }
     if (changed) notifyApp();
   }
@@ -504,7 +523,7 @@
       if (r.error) throw r.error;
       return r.data || [];
     },
-    sync: function () { return sync(); },
+    sync: function (full) { if (full) DATASETS.forEach(function (ds) { LS.removeItem(FP_PREFIX + ds.table); }); return sync(); },
     diag: function () { return usageText(); },
     pending: pendingCount
   };
