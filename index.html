@@ -1286,6 +1286,7 @@ function mecImprimir(r,w){
   const todos=r.folhaNo?getOficinaDB().filter(function(q){return q.folhaNo===r.folhaNo;}):[];
   if(!todos.some(function(q){return q.id===r.id;}))todos.push(r);
   const cav=todos.find(function(q){return q.veiculo!=='REBOQUE';})||r,reb=todos.find(function(q){return q.veiculo==='REBOQUE'&&q.id!==cav.id;})||null;
+  const emi=cav.criadoPor||cav.alteradoPor||'—',imp=mecQuem();
   const d=String(cav.emitidaData||cav.dataEntrada||'').split('-').reverse().join('/');
   const cats=function(c){return ['Mecânica','Eléctrica','Electrónica','Mista'].map(function(k){return (c===k?'☒ ':'☐ ')+k;}).join('&emsp;&emsp;&emsp;');};
   const desc=reb
@@ -1294,7 +1295,7 @@ function mecImprimir(r,w){
     :'<h3>TIPO DE AVARIA / CATEGORIA</h3><p>'+cats(cav.categoria)+'</p>'+
      '<h3>DESCRIÇÃO DA AVARIA (RELATADA PELO CLIENTE)</h3><p class="desc">'+x(cav.avaria)+(cav.obs?'<br>'+x(cav.obs):'')+'</p>';
   const via=function(nome){return '<section><header><div><img class="logo" src="'+HM_LOGO+'" alt="HMGRANITOS"><br><i>Departamento de Transportes GPS</i><br>Folha de Obra — Mecânica &amp; Elétrica Auto</div>'+
-    '<div class="r"><b>N.º de Obra: '+x(cav.folhaNo)+'</b><br>Data: '+d+'<br>Hora Entrada: '+x(cav.emitidaHora||cav.horaEntrada)+'<br><b>'+nome+'</b><br><span style="font-size:7pt">Emitida por: '+x(cav.criadoPor||cav.alteradoPor||'—')+' · Impressa por: '+x(mecQuem())+' em '+new Date().toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'</span></div></header>'+
+    '<div class="r"><b>N.º de Obra: '+x(cav.folhaNo)+'</b><br>Data: '+d+'<br>Hora Entrada: '+x(cav.emitidaHora||cav.horaEntrada)+'<br><b>'+nome+'</b><br><span style="font-size:7pt">Emitida por: '+x(emi)+(imp&&imp!==emi?' · Impressa por: '+x(imp):'')+'</span></div></header>'+
     '<h3>DADOS DO VEÍCULO</h3><table><tr><th>Matrícula / Máquina</th><th>Marca</th><th>'+(reb?'Reboque / Trailer':'Modelo / Trailer')+'</th><th>Outros</th></tr><tr><td>'+x(cav.truck)+'</td><td>'+x(cav.brand)+'</td><td>'+(reb?x(reb.truck)+(reb.brand?' ('+x(reb.brand)+')':''):'')+'</td><td></td></tr>'+
     '<tr><th colspan="2">Km Actuais / Odómetro</th><th colspan="2">Motorista</th></tr><tr><td colspan="2">'+x(cav.km)+'</td><td colspan="2">'+x(cav.driver)+'</td></tr></table>'+
     desc+
