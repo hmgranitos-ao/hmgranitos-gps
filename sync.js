@@ -476,10 +476,33 @@
     signOut: async function () {
       var p = pendingCount();
       if (p && !confirm('Há ' + p + ' alterações ainda por enviar ao servidor. Sair mesmo assim?')) return;
-      LS.removeItem(AUTH_FLAG);
+      LS.removeItem(AUTH_FLAG); LS.removeItem('HM_NOME');
       if (sb) { try { await sb.auth.signOut(); } catch (e) {} }
       session = null; render();
       window.dispatchEvent(new CustomEvent('hm:signedout'));
+    },
+    user: function () {
+      var u = (session && session.user) || {}, em = u.email || LS.getItem(AUTH_FLAG) || '';
+      if (!em || em === '1') return null;
+      var nome = (u.user_metadata && u.user_metadata.nome) || LS.getItem('HM_NOME') || '';
+      if (u.user_metadata && u.user_metadata.nome) LS.setItem('HM_NOME', u.user_metadata.nome);
+      return { email: em, nome: nome, curto: nome || em.split('@')[0] };
+    },
+    setNome: async function (n) {
+      if (!sb || !session) throw new Error('Sem sessão iniciada.');
+      var r = await sb.auth.updateUser({ data: { nome: n } });
+      if (r.error) throw r.error;
+      LS.setItem('HM_NOME', n);
+      try { var t = await sb.auth.refreshSession(); if (t.data && t.data.session) session = t.data.session; } catch (e) {}
+      window.dispatchEvent(new CustomEvent('hm:user'));
+      return true;
+    },
+    audit: async function (tabela, id) {
+      if (!sb || !session) throw new Error('Sem ligação ao servidor.');
+      var r = await sb.from('audit_log').select('em,acao,utilizador,nome,origem,campos,antes,depois')
+        .eq('tabela', tabela).eq('registo_id', String(id)).order('em', { ascending: false }).limit(50);
+      if (r.error) throw r.error;
+      return r.data || [];
     },
     sync: function () { return sync(); },
     diag: function () { return usageText(); },
