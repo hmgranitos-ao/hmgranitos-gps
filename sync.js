@@ -415,7 +415,7 @@
     try {
       if (!LS.getItem(INIT_KEY)) await firstSync();
       else { await flush(); await pull(); }
-      recount(); setStatus('ok');
+      recount(); lastOk = Date.now(); rawSet('HM_SYNC_LAST', String(lastOk)); setStatus('ok');
     } catch (e) {
       recount();
       console.warn('[HMSync]', e);
@@ -443,23 +443,44 @@
   window.addEventListener('offline', render);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) schedule(500); });
   setInterval(function () { if (!document.hidden) schedule(0); }, 300000);   // de 5 em 5 min
+  setInterval(function () { render(); }, 60000);                              // actualiza o aviso de "há N dias" e a memória
 
   /* ---------- indicador de estado (canto inferior esquerdo) ---------- */
   var pill = null;
   function setStatus(state, msg) { status = { state: state, msg: msg || '' }; render(); }
+  /* ---------- última sincronização e memória local ---------- */
+  var lastOk = parseInt(_getItem.call(LS, 'HM_SYNC_LAST') || '0', 10) || 0, usoCache = { t: 0, v: 0 };
+  function usoLS() {                       // fracção usada do limite do navegador (~5 milhões de caracteres)
+    if (Date.now() - usoCache.t < 30000) return usoCache.v;
+    var tot = 0;
+    try { for (var i = 0; i < LS.length; i++) { var k = LS.key(i); tot += k.length + (_getItem.call(LS, k) || '').length; } } catch (e) {}
+    usoCache = { t: Date.now(), v: tot / 5000000 };
+    return usoCache.v;
+  }
+  function fmtQuando(t) { var d = new Date(t), q = function (n) { return ('0' + n).slice(-2); }; return q(d.getDate()) + '/' + q(d.getMonth() + 1) + ' ' + q(d.getHours()) + ':' + q(d.getMinutes()); }
   function render() {
     if (!pill) return;
-    var p = pendingN, txt, col;
+    var p = pendingN, txt, col, uso = usoLS(), usoTxt = Math.round(uso * 100) + '%';
+    var dias = lastOk ? Math.floor((Date.now() - lastOk) / 86400000) : 0;
     if (!sb) { txt = 'Só local'; col = '#6b7280'; }
     else if (!session) { txt = 'Sem sessão — tocar para entrar'; col = '#f59e0b'; }
     else if (!navigator.onLine) { txt = 'Offline' + (p ? ' · ' + p + ' por enviar' : ''); col = '#f59e0b'; }
     else if (status.state === 'sync') { txt = 'A sincronizar…'; col = '#3b82f6'; }
-    else if (status.state === 'err') { txt = 'Erro de sync' + (p ? ' · ' + p + ' por enviar' : ''); col = '#ef4444'; pill.title = status.msg; }
-    else { txt = p ? p + ' por enviar' : 'Sincronizado'; col = p ? '#f59e0b' : '#22c55e'; }
+    else if (status.state === 'err') { txt = 'Erro de sync' + (p ? ' · ' + p + ' por enviar' : ''); col = '#ef4444'; }
+    else if (p) { txt = p + ' por enviar'; col = '#f59e0b'; }
+    else if (dias >= 1) { txt = 'Sem sincronizar há ' + dias + (dias === 1 ? ' dia' : ' dias'); col = '#f59e0b'; }
+    else { txt = 'Sincronizado' + (lastOk ? ' · ' + fmtQuando(lastOk).slice(-5) : ''); col = '#22c55e'; }
+    if (sb && session && status.state !== 'err' && uso >= 0.7) {
+      txt += ' · memória ' + usoTxt;
+      col = uso >= 0.9 ? '#ef4444' : (col === '#22c55e' ? '#f59e0b' : col);
+    }
+    pill.title = (status.state === 'err' && status.msg ? status.msg + '\n\n' : '') +
+      'Última sincronização: ' + (lastOk ? fmtQuando(lastOk) : '—') + '\nMemória local: ' + usoTxt + ' do limite do navegador (~5 MB)';
     pill.firstChild.style.background = col;
     pill.childNodes[1].textContent = txt;
     pill.childNodes[2].style.display = session ? '' : 'none';
   }
+
   function buildPill() {
     pill = document.createElement('div');
     pill.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:1500;display:flex;align-items:center;gap:7px;' +
