@@ -544,6 +544,13 @@
       if (r.error) throw r.error;
       return r.data || [];
     },
+    auditGeral: async function (desde, limite) {
+      if (!sb || !session) throw new Error('Sem ligação ao servidor.');
+      var r = await sb.from('audit_log').select('em,tabela,registo_id,acao,utilizador,nome,origem,campos,antes,depois')
+        .gte('em', desde).order('em', { ascending: false }).limit(limite || 500);
+      if (r.error) throw r.error;
+      return r.data || [];
+    },
     sync: function (full) { if (full) DATASETS.forEach(function (ds) { LS.removeItem(FP_PREFIX + ds.table); }); return sync(); },
     diag: function () { return usageText(); },
     pending: pendingCount

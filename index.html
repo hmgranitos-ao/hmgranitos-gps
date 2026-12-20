@@ -270,7 +270,7 @@ tbody tr:last-child td{border-bottom:none}
 <div id="appShell">
 <header>
   <div class="logo"><div class="logo-dot"></div>HMGRANITOS<span style="font-size:12px;font-weight:300;color:var(--muted);letter-spacing:1px;font-family:'DM Sans',sans-serif">GPS</span></div>
-  <div class="header-meta"><div id="clock-date">—</div><div style="color:var(--accent);font-size:10px">FLEET MANAGEMENT v20</div><div id="hdrUser" onclick="mudarNomeUser()" style="display:none;cursor:pointer;margin:3px 0;padding:2px 8px;border:1px solid var(--border);border-radius:12px;color:var(--accent);font-size:10px;letter-spacing:.5px"></div><button type="button" class="logout-btn" id="logoutBtn" title="Terminar sessão">⎋ SAIR</button></div>
+  <div class="header-meta"><div id="clock-date">—</div><div style="color:var(--accent);font-size:10px">FLEET MANAGEMENT v20</div><div id="hdrUser" onclick="mudarNomeUser()" style="display:none;cursor:pointer;margin:3px 0;padding:2px 8px;border:1px solid var(--border);border-radius:12px;color:var(--accent);font-size:10px;letter-spacing:.5px"></div><div id="hdrAud" onclick="auditoriaGeralAbrir()" style="display:none;cursor:pointer;margin:3px 0 3px 6px;padding:2px 8px;border:1px solid var(--border);border-radius:12px;color:var(--muted2);font-size:10px;letter-spacing:.5px" title="Tudo o que cada pessoa fez">🕘 Auditoria</div><button type="button" class="logout-btn" id="logoutBtn" title="Terminar sessão">⎋ SAIR</button></div>
 </header>
 <nav>
   <button class="nav-tab active" onclick="switchTab('tab-dash',this)">Dashboard</button>
@@ -751,6 +751,20 @@ tbody tr:last-child td{border-bottom:none}
     <div id="mecHistBody"></div>
   </div>
 </div>
+<div class="modal-overlay" id="audGeralModal">
+  <div class="modal" style="max-width:760px;width:94vw">
+    <button class="modal-close" onclick="document.getElementById('audGeralModal').classList.remove('open')">&#215;</button>
+    <div class="modal-title">Auditoria geral</div>
+    <div class="modal-sub">Tudo o que cada pessoa criou, alterou ou apagou (registado pelo servidor)</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+      <select id="audPeriodo" onchange="auditoriaGeralCarregar()" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:5px 8px;font-size:12px"><option value="hoje">Hoje</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select>
+      <select id="audUser" onchange="auditoriaGeralRender()" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:5px 8px;font-size:12px"><option value="">Todos os utilizadores</option></select>
+      <select id="audTabela" onchange="auditoriaGeralRender()" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:5px 8px;font-size:12px"><option value="">Oficina e viagens</option><option value="oficina">Só oficina</option><option value="viagens">Só viagens</option></select>
+    </div>
+    <div id="audResumo" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
+    <div id="audGeralBody" style="max-height:55vh;overflow:auto"></div>
+  </div>
+</div>
 <div class="modal-overlay" id="mecAudModal">
   <div class="modal">
     <button class="modal-close" onclick="document.getElementById('mecAudModal').classList.remove('open')">&#215;</button>
@@ -1197,7 +1211,7 @@ function mecUpdateEstado(id,novoEstado){
   renderMecanica();
   showToast('Estado actualizado: '+mecEstadoLabel(novoEstado));
 }
-const AUD_LBL={truck:'Matrícula',brand:'Marca',driver:'Motorista',avaria:'Avaria',estado:'Estado',peca:'Peça',obs:'Observações',data_entrada:'Data entrada',hora_entrada:'Hora entrada',data_saida:'Data saída',hora_saida:'Hora saída',folhaNo:'Folha nº',categoria:'Tipo',km:'Km',previsaoSaida:'Previsão de saída',autoSaida:'Saída automática'};
+const AUD_LBL={truck:'Matrícula',brand:'Marca',driver:'Motorista',avaria:'Avaria',estado:'Estado',peca:'Peça',obs:'Observações',data_entrada:'Data entrada',hora_entrada:'Hora entrada',data_saida:'Data saída',hora_saida:'Hora saída',folhaNo:'Folha nº',categoria:'Tipo',km:'Km',previsaoSaida:'Previsão de saída',autoSaida:'Saída automática',route:'Rota',date:'Data',dep:'Saída',arr:'Chegada',arr_dest:'Chegada ao destino',dep_volta:'Saída de volta',status:'Estado',breakdown:'Avaria na viagem',stop:'Paragens',time_total:'Tempo total'};
 function mecAudOrigem(ua){ua=ua||'';const n=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'';const o=/Windows/.test(ua)?'Windows':/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Mac OS/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'';return [n,o].filter(Boolean).join(' · ')||'—';}
 function mecAudDiff(e){
   if(e.acao!=='UPDATE'||!e.campos)return '';
@@ -1205,7 +1219,7 @@ function mecAudDiff(e){
   const f=function(v){return v==null||v===''?'—':String(v);};
   e.campos.forEach(function(c){
     if(c==='extra'){const xa=a.extra||{},xd=d.extra||{};Object.keys(Object.assign({},xa,xd)).forEach(function(k){if(!skip[k]&&JSON.stringify(xa[k])!==JSON.stringify(xd[k]))out.push(mecEsc(AUD_LBL[k]||k)+': '+mecEsc(f(xa[k]))+' → '+mecEsc(f(xd[k])));});}
-    else out.push(mecEsc(AUD_LBL[c]||c)+': '+mecEsc(f(a[c]))+' → '+mecEsc(f(d[c])));
+    else{const lab=function(v){return c==='estado'&&v&&typeof mecEstadoLabel==='function'?mecEstadoLabel(v):f(v);};out.push(mecEsc(AUD_LBL[c]||c)+': '+mecEsc(lab(a[c]))+' → '+mecEsc(lab(d[c])));}
   });
   return out.join('<br>');
 }
@@ -1224,6 +1238,7 @@ async function mecAuditAbrir(id){
 function renderUserChip(){
   const el=document.getElementById('hdrUser');if(!el)return;
   const u=window.HMSync&&HMSync.user&&HMSync.user();
+  const ag=document.getElementById('hdrAud');if(ag)ag.style.display=u?'inline-block':'none';
   if(!u){el.style.display='none';return;}
   el.style.display='inline-block';
   el.innerHTML='👤 <b>'+mecEsc(u.curto)+'</b>'+(u.nome?' <span style="opacity:.6">'+mecEsc(u.email)+'</span>':'');
@@ -1253,6 +1268,42 @@ function lembreteBackup(){
   }catch(e){}
 }
 setTimeout(lembreteBackup,8000);
+let audGeralDados=[];
+function audQuem(e){return e.nome||(e.utilizador||'').split('@')[0]||'?';}
+async function auditoriaGeralAbrir(){
+  document.getElementById('audGeralModal').classList.add('open');
+  await auditoriaGeralCarregar();
+}
+async function auditoriaGeralCarregar(){
+  const body=document.getElementById('audGeralBody');body.innerHTML='<div class="empty">A carregar…</div>';
+  const dias={hoje:0,'7':7,'30':30}[document.getElementById('audPeriodo').value];
+  const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-dias);
+  try{audGeralDados=await HMSync.auditGeral(d.toISOString(),500);auditoriaGeralRender();}
+  catch(err){body.innerHTML='<div class="empty">Não foi possível carregar: '+mecEsc(err.message||err)+'</div>';}
+}
+function auditoriaGeralRender(){
+  const ut=document.getElementById('audUser'),tb=document.getElementById('audTabela').value,sel=ut.value;
+  const nomes=Array.from(new Set(audGeralDados.map(audQuem))).sort();
+  ut.innerHTML='<option value="">Todos os utilizadores</option>'+nomes.map(function(n){return '<option'+(n===sel?' selected':'')+'>'+mecEsc(n)+'</option>';}).join('');
+  const ev=audGeralDados.filter(function(e){return (!tb||e.tabela===tb)&&(!ut.value||audQuem(e)===ut.value);});
+  const cont={};ev.forEach(function(e){const q=audQuem(e);cont[q]=cont[q]||{INSERT:0,UPDATE:0,DELETE:0};cont[q][e.acao]++;});
+  document.getElementById('audResumo').innerHTML=Object.keys(cont).map(function(q){const c=cont[q];
+    return '<span style="border:1px solid var(--border);border-radius:12px;padding:3px 10px;font-size:11px"><b>'+mecEsc(q)+'</b> · '+(c.INSERT+c.UPDATE+c.DELETE)+' <span style="color:var(--muted)">('+c.INSERT+' novos, '+c.UPDATE+' alterados, '+c.DELETE+' apagados)</span></span>';}).join('');
+  const body=document.getElementById('audGeralBody');
+  if(!ev.length){body.innerHTML='<div class="empty">Sem eventos neste período.</div>';return;}
+  const rot={INSERT:['Criou','#4ade80'],UPDATE:['Alterou','#fbbf24'],DELETE:['Apagou','#f87171']};
+  let dia='',html='';
+  ev.forEach(function(e){
+    const t=new Date(e.em),dd=t.toLocaleDateString('pt-PT',{weekday:'long',day:'2-digit',month:'2-digit'});
+    if(dd!==dia){dia=dd;html+='<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:12px 0 2px">'+mecEsc(dd)+'</div>';}
+    const r=e.depois||e.antes||{},a=rot[e.acao]||[e.acao,'var(--muted)'];
+    const titulo=e.tabela==='oficina'?mecEsc(r.truck||'?')+' — '+mecEsc(r.avaria||'—'):mecEsc(r.truck||'?')+' — '+mecEsc(r.route||'—')+' · '+mecEsc(r.date||'');
+    const dif=mecAudDiff(e);
+    html+='<div style="display:grid;grid-template-columns:44px 1fr;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px"><span style="color:var(--muted)">'+t.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})+'</span><div><b>'+mecEsc(audQuem(e))+'</b> <span style="color:'+a[1]+'">'+a[0]+'</span> <span style="color:var(--muted)">['+(e.tabela==='oficina'?'Oficina':'Viagem')+']</span> '+titulo+(dif?'<div style="margin-top:3px;color:var(--muted2)">'+dif+'</div>':'')+'<div style="font-size:10px;color:var(--muted);margin-top:2px">'+mecEsc(mecAudOrigem(e.origem))+'</div></div></div>';
+  });
+  if(audGeralDados.length>=500)html+='<div style="font-size:11px;color:var(--muted);padding:10px 0">A mostrar os 500 eventos mais recentes. Reduz o período para ver menos.</div>';
+  body.innerHTML=html;
+}
 function mecLix(){try{return JSON.parse(localStorage.getItem('HM_OFICINA_LIXEIRA')||'[]');}catch(e){return[];}}
 function mecLixSave(a){const lim=Date.now()-30*864e5;try{localStorage.setItem('HM_OFICINA_LIXEIRA',JSON.stringify(a.filter(function(x){return new Date(x.apagadoEm).getTime()>lim;})));}catch(e){}}
 function mecUndoToast(msg,fn){
