@@ -94,7 +94,9 @@ td{padding:11px 12px;border-bottom:1px solid rgba(42,47,58,.5);font-size:13px;co
 tbody tr:hover td{background:rgba(255,255,255,.02);color:var(--text)}
 tbody tr:last-child td{border-bottom:none}
 .route-tag{display:inline-block;background:rgba(59,130,246,.1);color:#93c5fd;border:1px solid rgba(59,130,246,.2);padding:2px 8px;border-radius:4px;font-size:11px;font-family:'DM Mono',monospace;margin:1px}
-.truck-pill{display:inline-block;background:var(--surface2);border:1px solid var(--border);padding:2px 8px;border-radius:4px;font-size:11px;font-family:'DM Mono',monospace;color:var(--muted2)}
+.truck-pill{display:inline-block;background:var(--surface2);border:1px solid var(--border);padding:2px 8px;border-radius:4px;font-size:11px;font-family:'DM Mono',monospace;color:var(--muted2);white-space:nowrap}
+.truck-pill-lg{font-size:12.5px;font-weight:600;color:var(--text);letter-spacing:.4px;padding:3px 9px}
+.badge-conc,.badge-incomp,.badge-inter{white-space:nowrap}
 .qty-badge{background:rgba(232,197,71,.12);color:var(--accent);border:1px solid rgba(232,197,71,.2);padding:2px 10px;border-radius:20px;font-size:11px;font-family:'DM Mono',monospace;font-weight:500}
 .driver-name{font-weight:500;color:var(--text);font-size:13px}
 .km-val{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted2)}
@@ -1615,7 +1617,7 @@ function mecPagBar(total,pages){
 }
 let mecSaidaId=null;
 function mecEstadoCell(r){
-  const b=function(a,t,c){return '<button class="btn btn-outline" style="padding:3px 7px;font-size:10px;margin:2px 3px 0 0'+(c||'')+'" data-action="'+a+'" data-id="'+r.id+'">'+t+'</button>';};
+  const b=function(a,t,c){return '<button class="btn btn-outline" style="white-space:nowrap;padding:3px 7px;font-size:10px;margin:2px 3px 0 0'+(c||'')+'" data-action="'+a+'" data-id="'+r.id+'">'+t+'</button>';};
   const ok=';color:#4ade80;border-color:rgba(34,197,94,.4)';
   if(r.estado==='REPARADO')return '<span class="badge-conc">✔ Reparado</span> '+b('reabrir','↺ Reabrir');
   const imb=mecDiasNaOficina(r)>=MEC_DIAS_LONGA?'<br><span style="font-size:10px;color:#a78bfa;font-weight:600">🔒 Imobilizada há '+Math.floor(mecDiasNaOficina(r))+' dias</span>':'';
@@ -1665,7 +1667,7 @@ function renderMecanica(){
         '<option value="REPARADO"'+(r.estado==='REPARADO'?' selected':'')+'>Reparado</option></select>';
       return '<tr'+(r.estado==='REPARADO'?' class="mec-done"':'')+'>'+
         '<td style="white-space:nowrap;font-size:11px">'+(r.folhaNo?mecEsc(r.folhaNo)+' <button class="btn btn-outline" style="padding:2px 6px" data-action="print" data-id="'+r.id+'" title="Reimprimir">🖨️</button>':'—')+'</td>'+
-        '<td><span class="truck-pill">'+mecEsc(r.truck)+'</span>'+(r.veiculo==='REBOQUE'?' <span style="font-size:9px;color:#93c5fd">reboque</span>':'')+'</td>'+
+        '<td><span class="truck-pill truck-pill-lg">'+mecEsc(r.truck)+'</span>'+(r.veiculo==='REBOQUE'?' <span style="font-size:9px;color:#93c5fd">reboque</span>':'')+'</td>'+
         '<td style="font-size:11px;color:var(--muted2)">'+mecEsc(r.brand||'—')+'</td>'+
         '<td class="driver-name" style="font-size:12px">'+mecEsc(r.driver||'—')+'</td>'+
         '<td style="font-size:12px">'+mecEsc(r.avaria||'—')+'</td>'+
